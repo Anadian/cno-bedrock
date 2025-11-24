@@ -35,7 +35,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	import _ from 'lodash';
 //# Constants
 const FILENAME = 'cno-noop.js';
-const { noop } = _;
+const { noop, identity } = _;
 //## Errors
 
 //# Global Variables
@@ -66,10 +66,14 @@ Object.defineProperties( NAMESPACE, {
 	returnUndefined: {
 		value: noop,
 		enumerable: true
+	},
+	returnReceived: {
+		value: identity,
+		enumerable: true
 	}
 } );
 
-export { NAMESPACE as default, returnTrue, returnFalse, returnNull, noop as returnUndefined };
+export { NAMESPACE as default, returnTrue, returnFalse, returnNull, noop as returnUndefined, identity as returnReceived };
 
 // cno-noop.js EOF
 
