@@ -506,7 +506,8 @@ Object.defineProperties( NAMESPACE, {
 	}
 } );
 
-export default NAMESPACE;
+export { NAMESPACE as default };
+export * from 'node:assert/strict';
 
 // cno-assert.js EOF
 

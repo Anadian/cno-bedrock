@@ -30,7 +30,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import deriveOptions from './cno-options.js';
+	import { deriveOptions } from './cno-options.js';
 	//## Standard
 	//## External
 //# Constants
@@ -315,7 +315,7 @@ function AOB( input_options = {} ){
 	}
 
 	// Options
-	var options = Bedrock.deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
+	var options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
 	// Function
 	// Return
 	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${_return}`});

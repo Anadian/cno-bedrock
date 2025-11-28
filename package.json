@@ -32,7 +32,7 @@
 		"mit"
 	],
 	"scripts": {
-		"test": "node --test ./src/lib.test.js",
+		"test": "node --test ./src/*.test.js",
 		"coverage": "c8 pnpm test",
 		"coverage-report": "c8 report -r=text-lcov > coverage/lcov.txt",
 		"do-ci": "pnpm coverage && pnpm coverage-report",

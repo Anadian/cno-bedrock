@@ -31,10 +31,12 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import { getNowISO } from './cno-time.js';
+	import { fail } from './cno-assert.js';
 	//## Standard
 	import { inspect } from 'node:util';
 	//## External
 	import { nanoid } from 'nanoid';
+	import _ from 'lodash';
 //# Constants
 const FILENAME = 'cno-utility.js';
 //## Errors
@@ -129,6 +131,256 @@ function getAnnotatedObject( input_object = null ){
 	return _return;
 } // getAnnotatedObject
 
+/**
+### isDefined
+> Returns `true` if the given input value is defined.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| input_value | any | Input value to check. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| boolean | `true` if `typeof(input_value) !== 'undefined' && input_value !== null`; `false` otherwise. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.6 | WIP |
+*/
+function isDefined( input_value ){
+	var _return = false;
+	if( typeof(input_value) !== 'undefined' && input_value !== null ){
+		_return = true;
+	}
+	return _return;
+}
+/**
+### matchByKey
+> Returns `true` if both objects have a property stictly-equal to one-another.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| key | any | The property key to compare between the object. |
+| a | object | An object. |
+| b | object | An object. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| boolean | `true` if `a[key] === b[key]`; `false` otherwise. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.6 | WIP |
+*/
+function matchByKey( key, a, b ){
+	//console.log( `matchByKey received: ${key} ${a} ${b}` );
+	var _return = false;
+	if( a[key] === b[key] ){
+		_return = true;
+	}
+	return _return;
+}
+/**
+### isStrictlyEqualByPropertiesAtPath
+> Like [matchByKey](#matchByKey) but the key can be any [lodash `get` compatible](https://lodash.com/docs/4.17.15#get) property path.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| property_path | any | The property path to compare between the object. |
+| a | object | An object. |
+| b | object | An object. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| boolean | `true` if `_.get( a, property_path ) === _.get( b, property_path )`; `false` otherwise. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.6 | WIP |
+*/
+function isStrictlyEqualByPropertiesAtPath( property_path, a, b ){
+	var _return = false;
+	if( _.get( a, property_path ) === _.get( b, property_path ) ){
+		_return = true;
+	}
+	return _return;
+}
+/**
+### isStrictlyEqualByPropertiesAtPaths
+> Like [isStrictlyEqualByPropertiesAtPath](#isStrictlyEqualByPropertiesAtPath) but the property path can differ between the two objects.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| a_path | any | The property path to compare between the object. |
+| b_path | any | The property path to compare between the object. |
+| a | object | An object. |
+| b | object | An object. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| boolean | `true` if `_.get( a, a_path ) === _.get( b, b_path )`; `false` otherwise. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.6 | WIP |
+*/
+function isStrictlyEqualByPropertiesAtPaths( a_path, b_path, a, b ){
+	var _return = false;
+	if( _.get( a, a_path ) === _.get( b, b_path ) ){
+		_return = true;
+	}
+	return _return;
+}
+/**
+### copyProperty
+> Copies the value at the source property path to the destination property path on the given input object.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| input_object | object | The input object. |
+| source_path | string | The source property path. |
+| dest_path | string | The destinatio property path. |
+
+#### Returns
+| type | description |
+| --- | --- |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.6 | WIP |
+*/
+function copyProperty( input_object, source_path, dest_path ){
+	return _.set( input_object, dest_path, _.get( input_object, source_path ) );
+}
+/**
+### multiMerge
+> Combines the properties of two objects turning a property into a unique array of the value differs between the two objects.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| a_object | object | The first input object. |
+| b_object | object | The second input object. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| object | A new object combining, and possibly array-ifying, the properties of both input objects. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.6 | WIP |
+*/
+function multiMerge( a_object, b_object ){
+	var _return = {};
+	var keys_array = Object.keys( a_object );
+	keys_array = keys_array.concat( Object.keys( b_object ) );
+	for( const key of keys_array ){
+		var values_array = [];
+		if( a_object[key] != null ) values_array.push( a_object[key] );
+		if( b_object[key] != null ) values_array.push( b_object[key] );
+		values_array = _.uniq( _.flattenDeep( values_array ) );
+		if( values_array.length === 1 ){
+			_return[key] = values_array[0];
+		} else if( values_array.length >= 2 ){
+			_return[key] = values_array;
+		} else /* c8 ignore start */{
+			console.error( 'For key=%s, a_object=%o b_object=%o values_array=%o', key, a_object, b_object, values_array );
+		} /* c8 ignore stop */
+	}
+	return _return;
+}
+/**
+### errorExpected
+> Returns `true` if `received_error` matches `expected_error`; `false` otherwise.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| expected_error | Error\|Function | The error expected. \[default: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' }\] |
+| received_error | Error | The error actually received.  |
+
+#### Returns
+| type | description |
+| --- | --- |
+| boolean | `true` if the errors match. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.6 | Copied from [cno-test](https://github.com/Anadian/cno-test) |
+*/
+function errorExpected( expected_error = { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' }, received_error ){
+	const FUNCTION_NAME = 'errorExpected';
+	// Variables
+	var _return = false;
+	var message = '';
+	//this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${arguments_array}`});
+	//console.log( "%O %O", expected_error, received_error );
+	// Parametre checks
+	// Function
+	if( typeof(expected_error) === 'function' ){
+		_return = expected_error.call( null, received_error );
+		message = `Calling validator function returned false.\n`;
+	} else{
+		if( received_error instanceof expected_error.instanceOf ){
+			if( received_error.code === expected_error.code ){
+				_return = true;
+			} else{
+				message = `Codes don't match:\nreceived ${received_error.code}\nexpected: ${expected_error.code}\n`;
+			}
+		} else{
+			message = `Types don't match:\nreceived ${typeof(received_error)}\nexpected: ${expected_error.instanceOf}\n`;
+		}
+	}
+	// Return
+	//console.log(message)
+	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${_return}: ${message}`});
+	if( _return !== true ){
+		return fail(message);
+	}
+	return _return;
+} // errorExpected
+
 const NAMESPACE = {};
 Object.defineProperties( NAMESPACE, {
 	annotateThis: {
@@ -142,10 +394,39 @@ Object.defineProperties( NAMESPACE, {
 	getAnnotatedObject: {
 		value: getAnnotatedObject,
 		enumerable: true
+	},
+	isDefined: {
+		value: isDefined,
+		enumerable: true
+	},
+	matchByKey: {
+		value: matchByKey,
+		writable: true,
+		enumerable: true
+	},
+	isStrictlyEqualByPropertiesAtPath: {
+		value: isStrictlyEqualByPropertiesAtPath,
+		enumerable: true
+	},
+	isStrictlyEqualByPropertiesAtPaths: {
+		value: isStrictlyEqualByPropertiesAtPaths,
+		enumerable: true
+	},
+	copyProperty: {
+		value: copyProperty,
+		enumerable: true
+	},
+	multiMerge: {
+		value: multiMerge,
+		enumerable: true
+	},
+	errorExpected: {
+		value: errorExpected,
+		enumerable: true
 	}
 } );
 
-export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject };
+export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, errorExpected };
 
 // cno-utility.js EOF
 
