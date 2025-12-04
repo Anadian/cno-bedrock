@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
-# [test-matrix.js](src/test-matrix.js)
+# [cno-test-matrix.js](src/cno-test-matrix.js)
 > A robust test matrix.
 
 Author: Anadian
@@ -39,7 +39,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	//## External
 
 //# Constants
-const FILENAME = 'test-matrix.js';
+const FILENAME = 'cno-test-matrix.js';
 //## Errors
 
 //# Global Variables
@@ -964,5 +964,5 @@ Object.defineProperties( NAMESPACE, {
 } );
 export { NAMESPACE as default };
 
-// test-matrix.js EOF
+// cno-test-matrix.js EOF
 

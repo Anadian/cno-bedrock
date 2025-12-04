@@ -322,8 +322,8 @@ function AOB( input_options = {} ){
 	return _return;
 } // AOB
 
-export * from 'cno-base64';
-export * from 'cno-sha2-256';
+export * from './cno-base64.js';
+export * from './cno-sha2-256.js';
 
 // cno-bytes.js EOF
 

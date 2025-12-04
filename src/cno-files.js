@@ -188,10 +188,46 @@ function getUnixTypeFromDirentObject( dirent_object ){
 	}
 	return _return;
 }
-function createChildItem( parent_item, name, child_options = null ){
-	var options = Object.assign( {}, child_options, { name: name, parentItem: parent_item } );
+function createChildThis( name, child_options = null ){
+	var options = Object.assign( {}, child_options, { name: name, parentItem: this } );
 	return new TreeItem( options );
 }
+//function createChildItem( parent_item, name, child_options = null ){
+//	var options = Object.assign( {}, child_options, { name: name, parentItem: parent_item } );
+//	return new TreeItem( options );
+//}
+function statThis( input_options = null ){
+	var _return = null;
+	var return_error = null;
+	_return = statOptions( { ...input_options, path: this.absolutePath } ).then(
+		( stat_object ) => {
+			this.statObject = stat_object;
+			this.unixType = getUnixTypeFromStatObject( this.statObject );
+		},
+		( error ) => {
+			return_error = new Error( `For ${this.name}: statOptions rejected with error: ${error}` );
+			return_error.cause = error;
+			throw return_error;
+		}
+	);
+	return _return;
+}
+//function statItem( item, input_options = null ){
+//	var _return = null;
+//	var return_error = null;
+//	_return = statOptions( { ...input_options, path: item.absolutePath } ).then(
+//		( stat_object ) => {
+//			item.statObject = stat_object;
+//			item.
+//		},
+//		( error ) => {
+//			return_error = new Error( `For ${item.name}: statOptions rejected with error: ${error}` );
+//			return_error.cause = error;
+//			throw return_error;
+//		}
+//	);
+//	return _return;
+//}
 function TreeItem( input_options ){
 	if( !new.target ){
 		return new TreeItem( input_options );
@@ -236,13 +272,19 @@ function TreeItem( input_options ){
 			enumerable: true
 		},
 		createChildItem: {
-			value: createChildItem.bind( this.parentItem )
+			value: createChildThis.bind( this.parentItem )
 		},
 		addChild: {
 			value: ( name, child_options ) => {
 				var new_child = this.createChildItem( name, child_options );
 				return this.children.push( new_child );
 			}
+		},
+		stat: {
+			value: statThis.bind( this )
+		},
+		hash: {
+			value: hashThis.bind( this )
 		}
 	} );
 	this.relativePath ??= PathNS.join( this.parentItem.relativePath, this.name );
@@ -637,26 +679,25 @@ function statOptions( input_options = {} ){
 	if( options.validationFunction( options ) === true ){
 		if( options.noop !== true ){
 			// Function
-			statPath( options.path, options.followSymbolicLinks, options.bigint ).then(
+			_return = statPath( options.path, options.followSymbolicLinks, options.bigint ).then(
 				( stat_object ) => {
-					return getFormattedStat( stat_object );
+					if( options.verbosePropertyNames === true ){
+						_return = getFormattedStat( stat_object ).then(
+							null,
+							( error ) => {
+								return_error = new Error( `For path=${options.path}:getFormattedStat rejected with error: ${error}` );
+								return_error.cause = error;
+								throw return_error;
+							}
+					} else{
+						_return = stat_object;
+					}
+					return _return;
 				},
 				( error ) => {
 					return_error = new Error( `statPath rejected with error: ${error}` );
 					return_error.cause = error;
 					throw return_error;
-				}
-			).then(
-				( fso ) => {
-					switch( fso.unixType ){
-						case 'file': 
-							//getSHA256FromPath
-							break;
-						case 'directory':
-							if( options.recursive ){
-							}
-							break;
-					}
 				}
 			);
 		} // noop

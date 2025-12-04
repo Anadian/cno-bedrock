@@ -156,7 +156,7 @@ function getAnnotatedObject( input_object = null ){
 */
 function isDefined( input_value ){
 	var _return = false;
-	if( typeof(input_value) !== 'undefined' && input_value !== null ){
+	if( input_value != null ){ //if( typeof(input_value) !== 'undefined' && input_value !== null ){
 		_return = true;
 	}
 	return _return;
