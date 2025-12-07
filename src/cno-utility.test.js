@@ -44,124 +44,83 @@ const FILENAME = 'cno-utiliy.test.js';
 
 //# Global Variables
 /**## Functions*/
-TestNS.test( 'errorExpected:throws', function( t ){
+TestNS.test( 'errorExpected:throws', async function( t ){
 	t.diagnostic( t.name );
-	const test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.errorExpected,
-			namespaceExport: NamespaceExport.errorExpected,
-			namedExport: errorExpected
-		},
-		conditions: {
-			failure_type: {
-				args: [
-					{
-						instanceOf: TypeError,
-						code: 'ERR_INVALID_ARG_TYPE'
-					},
-					{
-						instanceOf: Error,
-						code: 'ERR_INVALID_ARG_TYPE'
-					}
-				],
-				expected: {
-					instanceOf: AssertNS.AssertionError,
-					code: 'ERR_ASSERTION',
-					operator: 'fail'
-				}
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.errorExpected } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.errorExpected } );
+	tm.addFunction( { name: 'namedExport', func: errorExpected } );
+	tm.addCondition( {
+		name: 'failure_type',
+		success: false,
+		args: [
+			{
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
 			},
-			failure_code: {
-				args: [
-					{
-						instanceOf: Error,
-						code: 'ERR_INVALID_ARG_VALUE'
-					}
-				],
-				expected: {
-					instanceOf: AssertNS.AssertionError,
-					code: 'ERR_ASSERTION',
-					operator: 'fail'
-				}
-			},
-			functional: {
-				args: [
-					function( input ){
-						if( input === 1 ){
-							return true;
-						} else{
-							return false;
-						}
-					},
-					0
-				],
-				expected: {
-					instanceOf: AssertNS.AssertionError,
-					code: 'ERR_ASSERTION',
-					operator: 'fail'
-				}
+			{
+				instanceOf: Error,
+				code: 'ERR_INVALID_ARG_TYPE'
 			}
+		],
+		expected: {
+			instanceOf: Error
 		}
-	};
-	var new_error = new Error();
-	new_error.code = 'ERR_INVALID_ARG_TYPE';
-	test_matrix.conditions.failure_code.args.push( new_error );
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		//console.error( "%s (%s)", function_key, typeof(input_function) );
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			var bound_function = input_function.bind( /*{ logger: { log: console.log } }*/null, ...condition.args );
-			var validator_function = input_function.bind( /*{ logger: { log: console.log } }*/null, condition.expected ); // Input is also validator
-			AssertNS.throws( bound_function, validator_function );
+	} );
+	var temp_error = new Error();
+	temp_error.code = 'ERR_INVALID_ARG_TYPE';
+	tm.addCondition( {
+		name: 'failure_code',
+		success: false,
+		args: [
+			{
+				instanceOf: Error,
+				code: 'ERR_INVALID_ARG_VALUE'
+			},
+			temp_error
+		],
+		expected: {
+			instanceOf: Error
 		}
-	}
+	} );
+	tm.addCondition( {
+		name: 'functional',
+		success: true,
+		args: [
+			function( input ){
+				if( input === 1 ){
+					return true;
+				} else{
+					return false;
+				}
+			},
+			0
+		],
+		expected: false
+	} );
+	await tm.run();
 } );
-TestNS.test( 'errorExpected:returns', function( t ){
+TestNS.test( 'errorExpected:returns', async function( t ){
 	t.diagnostic( t.name );
-	var test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.errorExpected,
-			namespaceExport: NamespaceExport.errorExpected,
-			namedExport: errorExpected
-		},
-		conditions: {
-			input_options_default: {
-				args: [
-					{
-						instanceOf: TypeError,
-						code: 'ERR_INVALID_ARG_TYPE'
-					}
-				],
-				expected: true
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.errorExpected } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.errorExpected } );
+	tm.addFunction( { name: 'namedExport', func: errorExpected } );
+	var temp_error = new TypeError();
+	temp_error.code = 'ERR_INVALID_ARG_TYPE';
+	tm.addCondition( {
+		name: 'input_options_default',
+		success: true,
+		args: [
+			{
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
 			},
-			functional: {
-				args: [
-					function( input ){
-						if( input === 1 ){
-							return true;
-						} else{
-							return false;
-						}
-					},
-					1
-				],
-				expected: true
-			}
-		}
-	};
-	var error = new TypeError();
-	error.code = 'ERR_INVALID_ARG_TYPE';
-	test_matrix.conditions.input_options_default.args.push( error );
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			var function_return = input_function.apply( null, condition.args );
-			AssertNS.deepStrictEqual( function_return, condition.expected );
-		}
-	}
+			temp_error
+		],
+		expected: true
+	} );
+	await tm.run();
 } );
 TestNS.test('otherUtilityFunctions', async function( t ){
 	var tm = new TestNS.TestMatrix( { testContext: t } );

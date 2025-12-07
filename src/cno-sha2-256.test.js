@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
-# [lib.test.js](src/lib.test.js)
-> Tests for [`cno-sha2-256`](./lib.js).
+# [cno-sha2-256.test.js](src/cno-sha2-256.test.js)
+> Tests for [`cno-sha2-256`](./cno-sha2-256.js).
 
 Author: Anadian
 
@@ -30,16 +30,17 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import DefaultExport from './lib.js';
-	import * as NamespaceExport from './lib.js';
-	import { getSHA256FromBufferSync, addSHA256PrefixToBuffer, removeSHA256PrefixFromBuffer, getSHA256FromBuffer, /*getSHA256FromStream, getSHA256FromFilehandle, getSHA256FromFilePath, */getSHA256FromOptions } from './lib.js';
+	import DefaultExport from './cno-sha2-256.js';
+	import * as NamespaceExport from './cno-sha2-256.js';
+	import { getSHA256FromBufferSync, addSHA256PrefixToBuffer, removeSHA256PrefixFromBuffer, getSHA256FromBuffer, getSHA256FromStream, getSHA256FromFilehandle, getSHA256FromFilePath, getSHA256FromOptions } from './cno-sha2-256.js';
+	import TestNS from './cno-test-matrix.js';
+	//import deriveOptions from './cno-options.js';
 	//## Standard
 	import PathNS from 'node:path';
 	import FSNS from 'node:fs/promises';
 	//## External
-	import Test from 'cno-test';
 //# Constants
-const FILENAME = 'lib.test.js';
+const FILENAME = 'cno-sha2-256.test.js';
 const PANGRAM_STRING = 'The quick brown fox jumps over the lazy dog.';
 const PANGRAM_BUFFER = Buffer.from( PANGRAM_STRING );
 const PANGRAM_SHA256 = Buffer.from( 'ef537f25c895bfa782526529a9b63d97aa631564d5d789c2b765448c8635fb6c', 'hex' );
@@ -76,243 +77,279 @@ const TEST_CASE_MATRIX = {
 
 //# Global Variables
 /**## Functions*/
-Test.test( 'getSHA256FromBufferSync:throws', function( t ){
+TestNS.test( 'getSHA256FromBufferSync:throws', async function( t ){
 	var return_error = null;
 	t.diagnostic( t.name );
-	const test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.getSHA256FromBufferSync,
-			namespaceExport: NamespaceExport.getSHA256FromBufferSync,
-			namedExport: getSHA256FromBufferSync
-		},
-		conditions: {
-			input_options_type: {
-				args: [
-					true
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getSHA256FromBufferSync } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getSHA256FromBufferSync } );
+	tm.addFunction( { name: 'namedExport', func: getSHA256FromBufferSync } );
+	var conditions = {
+		input_options_type: {
+			args: [
+				true
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
 			}
 		}
 	};
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			var bound_function;
-			try{
-				bound_function = input_function.bind( null, ...condition.args );
-			} catch(error){
-				return_error = new Error(`${function_key}:input_function.bind threw an error: ${error}`);
-				throw return_error;
-			}
-			var validator_function = Test.errorExpected.bind( null, condition.expected );
-			Test.assert.throws( bound_function, validator_function );
-		}
-	}
+	tm.addOldConditions( conditions );
+	await tm.run();
 } );
-Test.test( 'getSHA256FromBufferSync:returns', function( t ){
+TestNS.test( 'getSHA256FromBufferSync:returns', async function( t ){
 	t.diagnostic( t.name );
 	var return_error = null;
-	var test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.getSHA256FromBufferSync,
-			namespaceExport: NamespaceExport.getSHA256FromBufferSync,
-			namedExport: getSHA256FromBufferSync
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getSHA256FromBufferSync } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getSHA256FromBufferSync } );
+	tm.addFunction( { name: 'namedExport', func: getSHA256FromBufferSync } );
+	var conditions = {
+		input_options_noop: {
+			args: [
+				{
+					noop: true
+				}
+			],
+			expected: null
 		},
-		conditions: {
-			input_options_noop: {
-				args: [
-					{
-						noop: true
-					}
-				],
-				expected: null
-			},
-			input_options_noDefaults: {
-				args: [
-					{
-						noop: true,
-						noDefaults: true
-					}
-				],
-				expected: null
-			},
-			input_options_pangram: {
-				args: [
-					{
-						buffer: PANGRAM_BUFFER
-					}
-				],
-				expected: PANGRAM_SHA256
-			},
-			input_options_pangram_prefix: {
-				args: [
-					{
-						buffer: PANGRAM_BUFFER,
-						prefix: true
-					}
-				],
-				expected: Buffer.concat( [ DefaultExport.MULTIHASH_PREFIX, PANGRAM_SHA256 ] )
-			},
-			input_options_lorem: {
-				args: [
-					{
-						buffer: LOREM_BUFFER
-					}
-				],
-				expected: LOREM_SHA256
-			},
-			input_options_lorem_prefix: {
-				args: [
-					{
-						buffer: LOREM_BUFFER,
-						prefix: true
-					}
-				],
-				expected: Buffer.concat( [ DefaultExport.MULTIHASH_PREFIX, LOREM_SHA256 ] )
-			},
-			input_options_empty: {
-				args: [
-					{
-						buffer: EMPTY_BUFFER
-					}
-				],
-				expected: EMPTY_SHA256
-			},
-			input_options_empty_prefix: {
-				args: [
-					{
-						buffer: EMPTY_BUFFER,
-						prefix: true
-					}
-				],
-				expected: Buffer.concat( [ DefaultExport.MULTIHASH_PREFIX, EMPTY_SHA256 ] )
-			},
-			input_options_pangram_string: {
-				args: [
-					{
-						buffer: PANGRAM_STRING
-					}
-				],
-				expected: PANGRAM_SHA256
-			},
-			input_options_lorem_string: {
-				args: [
-					{
-						buffer: LOREM_STRING
-					}
-				],
-				expected: LOREM_SHA256
-			},
-			input_options_empty_string: {
-				args: [
-					{
-						buffer: EMPTY_STRING
-					}
-				],
-				expected: EMPTY_SHA256
-			}
+		input_options_noDefaults: {
+			args: [
+				{
+					noop: true,
+					noDefaults: true
+				}
+			],
+			expected: null
+		},
+		input_options_pangram: {
+			args: [
+				{
+					buffer: PANGRAM_BUFFER
+				}
+			],
+			expected: PANGRAM_SHA256
+		},
+		input_options_pangram_prefix: {
+			args: [
+				{
+					buffer: PANGRAM_BUFFER,
+					prefix: true
+				}
+			],
+			expected: Buffer.concat( [ DefaultExport.MULTIHASH_PREFIX, PANGRAM_SHA256 ] )
+		},
+		input_options_lorem: {
+			args: [
+				{
+					buffer: LOREM_BUFFER
+				}
+			],
+			expected: LOREM_SHA256
+		},
+		input_options_lorem_prefix: {
+			args: [
+				{
+					buffer: LOREM_BUFFER,
+					prefix: true
+				}
+			],
+			expected: Buffer.concat( [ DefaultExport.MULTIHASH_PREFIX, LOREM_SHA256 ] )
+		},
+		input_options_empty: {
+			args: [
+				{
+					buffer: EMPTY_BUFFER
+				}
+			],
+			expected: EMPTY_SHA256
+		},
+		input_options_empty_prefix: {
+			args: [
+				{
+					buffer: EMPTY_BUFFER,
+					prefix: true
+				}
+			],
+			expected: Buffer.concat( [ DefaultExport.MULTIHASH_PREFIX, EMPTY_SHA256 ] )
+		},
+		input_options_pangram_string: {
+			args: [
+				{
+					buffer: PANGRAM_STRING
+				}
+			],
+			expected: PANGRAM_SHA256
+		},
+		input_options_lorem_string: {
+			args: [
+				{
+					buffer: LOREM_STRING
+				}
+			],
+			expected: LOREM_SHA256
+		},
+		input_options_empty_string: {
+			args: [
+				{
+					buffer: EMPTY_STRING
+				}
+			],
+			expected: EMPTY_SHA256
 		}
 	};
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			var function_return;
-			try{
-				function_return = input_function.apply( null, condition.args );
-			} catch(error){
-				return_error = new Error(`${function_key}:input_function.apply threw an error: ${error}`);
-				throw return_error;
-			}
-			Test.assert.deepStrictEqual( function_return, condition.expected );
-		}
-	}
+	tm.addOldConditions( conditions );
+	await tm.run();
 } );
-Test.test( 'getSHA256FromOptions:throws', function( t ){
+TestNS.test( 'getSHA256FromStream:success', async function( t ){
 	t.diagnostic( t.name );
-	const test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.getSHA256FromOptions,
-			namespaceExport: NamespaceExport.getSHA256FromOptions,
-			namedExport: getSHA256FromOptions
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getSHA256FromStream } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getSHA256FromStream } );
+	tm.addFunction( { name: 'namedExport', func: getSHA256FromStream } );
+	//var big_lorem_filehandle = await FSNS.open( BIG_LOREM_PATH );
+	//var big_lorem_stream = big_lorem_filehandle.createReadStream( { start: 0 } );
+	tm.addCondition( {
+		name: 'big-lorem',
+		success: true,
+		promise: true,
+		debug: true,
+		args: [ null ],
+		pre: async ( subtest ) => {
+			//console.error( 'pre received subtest=%o', subtest );
+			this.big_lorem_filehandle = await FSNS.open( BIG_LOREM_PATH );
+			subtest.condition.args[0] = this.big_lorem_filehandle.createReadStream( { start: 0 } );
+			//console.error( 'pre returned subtest=%o', subtest );
+			return subtest;
 		},
-		conditions: {
-			input_options_type: {
-				args: [
-					true
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
-			},
-			input_options_value: {
-				args: [
-					{}
-				],
-				expected: {
-					instanceOf: Error,
-					code: 'ERR_INVALID_ARG_VALUE'
-				}
-			},
-			input_buffer_type: {
-				args: [
-					{
-						buffer: true
-					}
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
-			},
-			input_string_type: {
-				args: [
-					{
-						string: true
-					}
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
+		expected: BIG_LOREM_SHA256,
+		post: ( subtest ) => {
+			//console.error( 'Post received: %o', subtest );
+			return this.big_lorem_filehandle.close();
+		}
+	} );
+	await tm.run();
+} );
+TestNS.test( 'getSHA256FromFilehandle:success', async function( t ){
+	t.diagnostic( t.name );
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getSHA256FromFilehandle } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getSHA256FromFilehandle } );
+	tm.addFunction( { name: 'namedExport', func: getSHA256FromFilehandle } );
+	//var big_lorem_filehandle = await FSNS.open( BIG_LOREM_PATH );
+	//var big_lorem_stream = big_lorem_filehandle.createReadFilehandle( { start: 0 } );
+	tm.addCondition( {
+		name: 'big-lorem-filehandle',
+		success: true,
+		promise: true,
+		debug: true,
+		args: [ null ],
+		pre: async ( subtest ) => {
+			//console.error( 'pre received subtest=%o', subtest );
+			subtest.condition.args[0] = await FSNS.open( BIG_LOREM_PATH );
+			//console.error( 'pre returned subtest=%o', subtest );
+			return subtest;
+		},
+		expected: BIG_LOREM_SHA256,
+		post: ( subtest ) => {
+			//console.error( 'Post received: %o', subtest );
+			return subtest.condition.args[0].close();
+		}
+	} );
+	await tm.run();
+} );
+TestNS.test( 'getSHA256FromFilePath:success', async function( t ){
+	t.diagnostic( t.name );
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getSHA256FromFilePath } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getSHA256FromFilePath } );
+	tm.addFunction( { name: 'namedExport', func: getSHA256FromFilePath } );
+	//var big_lorem_filehandle = await FSNS.open( BIG_LOREM_PATH );
+	//var big_lorem_stream = big_lorem_filehandle.createReadFilePath( { start: 0 } );
+	tm.addCondition( {
+		name: 'big-lorem-filepath',
+		success: true,
+		promise: true,
+		debug: true,
+		args: [ BIG_LOREM_PATH ],
+		pre: async ( subtest ) => {
+			//console.error( 'pre received subtest=%o', subtest );
+			//subtest.condition.args[0] = await FSNS.open( BIG_LOREM_PATH );
+			//console.error( 'pre returned subtest=%o', subtest );
+			return subtest;
+		},
+		expected: BIG_LOREM_SHA256,
+		post: ( subtest ) => {
+			//console.error( 'Post received: %o', subtest );
+			//return subtest.condition.args[0].close();
+		}
+	} );
+	await tm.run();
+} );
+TestNS.test( 'getSHA256FromOptions:throws', async function( t ){
+	t.diagnostic( t.name );
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getSHA256FromOptions } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getSHA256FromOptions } );
+	tm.addFunction( { name: 'namedExport', func: getSHA256FromOptions } );
+	var conditions = {
+		input_options_type: {
+			args: [
+				true
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
 			}
-			/*input_path_type: {
-				args: [
-					{
-						path: true
-					}
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
+		},
+		input_options_value: {
+			args: [
+				{}
+			],
+			expected: {
+				instanceOf: Error,
+				code: 'ERR_INVALID_ARG_VALUE'
+			}
+		},
+		input_buffer_type: {
+			args: [
+				{
+					buffer: true
 				}
-			}*/
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
+			}
+		},
+		input_string_type: {
+			args: [
+				{
+					string: true
+				}
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
+			}
+		},
+		input_path_type: {
+			args: [
+				{
+					path: true
+				}
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
+			}
 		}
 	};
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			try{
-				var bound_function = input_function.bind( null, ...condition.args );
-				var validator_function = Test.errorExpected.bind( null, condition.expected );
-				Test.assert.throws( bound_function, validator_function );
-			} catch( error ){
-				console.error(`Error in ${t.name}:${function_key}:${condition_key}: ${error}`);
-				throw error;
-			}
-		}
-	}
+	tm.addOldConditions( conditions );
+	await tm.run();
 } );
-//Test.test.skip( 'getSHA256FromOptions:returns', async function( t ){
+//TestNS.test.skip( 'getSHA256FromOptions:returns', async function( t ){
 //	t.diagnostic( t.name );
 //	var big_lorem_filehandle = null;
 //	//var big_lorem_stream = null;
@@ -433,11 +470,11 @@ Test.test( 'getSHA256FromOptions:throws', function( t ){
 //			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
 //			var condition = test_matrix.conditions[condition_key];
 //			var function_return = input_function.apply( null, condition.args );
-//			Test.assert.deepStrictEqual( await function_return, condition.expected );
+//			TestNS.assert.deepStrictEqual( await function_return, condition.expected );
 //		}
 //	}
 //} );
-//Test.test.skip( 'getSHA256FromStream:throws', function( t ){
+//TestNS.test.skip( 'getSHA256FromStream:throws', async function( t ){
 //	t.diagnostic( t.name );
 //	const test_matrix = {
 //		functions: {
@@ -463,12 +500,12 @@ Test.test( 'getSHA256FromOptions:throws', function( t ){
 //			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
 //			var condition = test_matrix.conditions[condition_key];
 //			var bound_function = input_function.bind( null, ...condition.args );
-//			var validator_function = Test.errorExpected.bind( null, condition.expected );
-//			Test.assert.throws( bound_function, validator_function );
+//			var validator_function = TestNS.errorExpected.bind( null, condition.expected );
+//			TestNS.assert.throws( bound_function, validator_function );
 //		}
 //	}
 //} );
-//Test.test( 'getSHA256FromStream:returns', async function( t ){
+//TestNS.test( 'getSHA256FromStream:returns', async function( t ){
 //	t.diagnostic( t.name );
 //	var filehandle =  await FSNS.open( BIG_LOREM_PATH );
 //	var test_matrix = {
@@ -492,10 +529,10 @@ Test.test( 'getSHA256FromOptions:throws', function( t ){
 //			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
 //			var condition = test_matrix.conditions[condition_key];
 //			var function_return = await input_function.apply( null, condition.args );
-//			Test.assert.deepStrictEqual( function_return, condition.expected );
+//			TestNS.assert.deepStrictEqual( function_return, condition.expected );
 //		}
 //	}
 //} );
 
-// lib.test.js EOF
+// cno-sha2-256.test.js EOF
 

@@ -44,209 +44,6 @@ const FILENAME = 'cno-test-matrix.js';
 
 //# Global Variables
 /**## Functions*/
-//function FunctionsObject( options = null ){
-//	if( !new.target ){
-//		return new FunctionsObject( options );
-//	}
-//	const FUNCTION_NAME = 'FunctionsObject';
-//	const DEFAULT_OPTIONS = {};
-//	this.toString = () =>{
-//		return `<FunctionsObject />`;
-//	};
-//	return this;
-//}
-//FunctionsObject.assertFunctionsObject = function( input_object = null ){	
-//	var return_error = null;
-//	var errors_array = [];
-//	if( input_object == null ){
-//		return_error = new Error( `Invalid object value; received object is null.` );
-//		throw return_error;
-//	}
-//	for( const function_key of input_object ){
-//		if( typeof(input_object[function_key]) !== 'function' ){
-//			return_error = new Error( `Invalid property "${function_key}"; all properties must be functions.` );
-//			errors_array.push( return_error );
-//		}
-//	}
-//	if( errors_array.length > 1 ){
-//		return_error = new AggregateError( errors_array, 'Multiple non-function properties found.' );
-//		throw return_error;
-//	} else if( errors_array.length === 1 ){
-//		return_error = errors_array[0];
-//		throw return_error;
-//	}
-//}
-//FunctionsObject.isFunctionsObject = function( input_object = null ){
-//	var _return = false;
-//	try{
-//		FunctionsObject.assertFunctionsObject( input_object );
-//		_return = true;
-//	} catch( error ){
-//		_return = false;
-//	}
-//	return _return;
-//}
-///**
-//### FunctionsObject.prototype.toString
-//> Adds a function to a the FunctionsObject instance.
-//
-//#### Parametres
-//| name | type | description |
-//| --- | --- | --- |
-//| name | string | The name with which the function will be referred.  |
-//| func | function | The actually function to be added to the FunctionsObject  |
-//
-//#### Throws
-//| code | type | condition |
-//| --- | --- | --- |
-//| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if a given argument isn't of the correct type. |
-//
-//#### History
-//| version | change |
-//| --- | --- |
-//| 0.0.1 | WIP |
-//*/
-//FunctionsObject.prototype.addFunction = function( name, func ){
-//
-//	// Constants
-//	const FUNCTION_NAME = 'FunctionsObject.prototype.addFunction';
-//	// Variables
-//	var return_error = null;
-//	// Parametre checks
-//	if( typeof(name) !== 'string' ){
-//		return_error = new TypeError('Param "name" is not of type string.');
-//		return_error.code = 'ERR_INVALID_ARG_TYPE';
-//		throw return_error;
-//	}
-//	if( typeof(func) !== 'function' ){
-//		return_error = new TypeError('Param "func" is not of type function.');
-//		return_error.code = 'ERR_INVALID_ARG_TYPE';
-//		throw return_error;
-//	}
-//	// Function
-//	this[name] = func;
-//} // FunctionsObject.prototype.addFunction
-//
-///**
-//### FunctionsObject.prototype.addFunction
-//> Adds a function to a the FunctionsObject instance.
-//
-//#### Parametres
-//| name | type | description |
-//| --- | --- | --- |
-//| name | string | The name with which the function will be referred.  |
-//| func | function | The actually function to be added to the FunctionsObject  |
-//
-//#### Throws
-//| code | type | condition |
-//| --- | --- | --- |
-//| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if a given argument isn't of the correct type. |
-//
-//#### History
-//| version | change |
-//| --- | --- |
-//| 0.0.1 | WIP |
-//*/
-//FunctionsObject.prototype.addFunction = function( name, func ){
-//
-//	// Constants
-//	const FUNCTION_NAME = 'FunctionsObject.prototype.addFunction';
-//	// Variables
-//	var return_error = null;
-//	// Parametre checks
-//	if( typeof(name) !== 'string' ){
-//		return_error = new TypeError('Param "name" is not of type string.');
-//		return_error.code = 'ERR_INVALID_ARG_TYPE';
-//		throw return_error;
-//	}
-//	if( typeof(func) !== 'function' ){
-//		return_error = new TypeError('Param "func" is not of type function.');
-//		return_error.code = 'ERR_INVALID_ARG_TYPE';
-//		throw return_error;
-//	}
-//	// Function
-//	this[name] = func;
-//} // FunctionsObject.prototype.addFunction
-//
-///**
-//### ConditionsObject
-//> A object containing definitions for multiple conditions and subtest in a test matrix.
-//
-//#### Parametres
-//| name | type | description |
-//| --- | --- | --- |
-//| input_options | object | Run-time options. \[default: {}\] |
-//
-//##### `options` Properties
-//| name | type | default | description |
-//| --- | --- | --- | --- |
-//| noop | boolean | false | Skip primary functionality. |
-//
-//#### Returns
-//| type | description |
-//| --- | --- |
-//| ConditionsObject | Returns the new instance of ConditionsObject. |
-//
-//#### Throws
-//| code | type | condition |
-//| --- | --- | --- |
-//| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if a given argument isn't of the correct type. |
-//
-//#### History
-//| version | change |
-//| --- | --- |
-//| 0.0.1 | WIP |
-//*/
-//function ConditionsObject( input_options = {} ){
-//	if( !new.target ){
-//		return new ConditionsObject(input_options, );
-//	}
-//	// Constants
-//	const FUNCTION_NAME = 'ConditionsObject';
-//	const DEFAULT_OPTIONS = {
-//		noop: false, // Skip primary functionality.
-//	};// Variables
-//	var _return = null;
-//	var return_error = null;
-//		// Private Properties
-//	
-//	// Public Properties
-//	Object.defineProperties( this, {
-//	} );
-//	// Parametre checks
-//	if( typeof(input_options) !== 'object' ){
-//		return_error = new TypeError('Param "input_options" is not of type object.');
-//		return_error.code = 'ERR_INVALID_ARG_TYPE';
-//		throw return_error;
-//	}
-//
-//	// Options
-//	var { options, log_function, validation_function } = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
-//	// Function
-//	// Return
-//	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${_return}`});
-//	return _return;
-//} // ConditionsObject
-//ConditionsObject.assertConditionsObject = function( input_object = null, logFunction = Noop.returnNull ){
-//	const FUNCTION_NAME = 'ConditionsObject.assertConditionsObject';
-//	var errors_array = [];
-//	for( const key of Object.keys( input_object ) ){
-//		try{
-//			Condition.assertCondition( input_object[key] );
-//		} catch( error ){
-//			logFunction( `For condition ${key}: caught error: ${error}` );
-//			errors_array.push( error );
-//		}
-//	}
-//	// Return
-//	if( errors_array.length > 1 ){
-//		return_error = new AggregateError( errors_array );
-//		throw return_error;
-//	} else if( errors_array.length === 1 ){
-//		return_error = errors_array[0];
-//		throw return_error;
-//	}
-//}
 
 /**
 ### TestMatrix
@@ -287,43 +84,6 @@ export function TestMatrix( options = null ){
 	this.constants ??= options?.constants ?? null;
 	this.state ??= options?.state ?? {};
 	Object.defineProperties( this, {
-		/*_functions: {
-			writable: true,
-			value: new FunctionsObject()
-		},
-		_conditions: {
-			writable: true,
-			value: new ConditionsObject()
-		},
-		functions: {
-			get(){
-				return this._functions;
-			},
-			set( functions_object ){
-				var return_error = null; 
-				if( FunctionsObject.isFunctionsObject( functions_object ) === true ){
-					this._functions = { ...functions_object };
-				} else{
-					return_error = new Error( 'Tried to assign an invalid value to TestMatrix.prototype.functions; value must be an instance of `FunctionsObject`.' );
-					throw return_error;
-				}
-			}
-		},
-		conditions: {
-			get(){
-				return this._conditions;
-			},
-			set( conditions_object ){
-				var return_error = null;
-				for( const condition_key of conditions_object ){
-					if( Condition.isCondition(conditions_object[condition_key]) !== true ){
-						return_error = new Error( `Invalid property "${condition_key}": attempted to assign an object with an invalid condition to \`TestMatrix.conditions\`; all properties on the assigned conditions object must be valid \`Condition\` objects.` );
-						throw return_error;
-					}
-				}
-				this._conditions = { ...conditions_object };
-			}
-		},*/
 		testContext: {
 			get(){
 				return this.state?.testContext;
@@ -406,18 +166,6 @@ TestMatrix.assertTestMatrix = function( input_object = null ){
 		return_error = new Error( `input_object.state failed assertion: ${error.insp()}` );
 		errors_array.push( return_error );
 	}
-	/*try{
-		FunctionsObject.assertFunctionsObject( input_object._functions );
-	} catch(error){
-		return_error = new Error( `input_object._functions not a FunctionsObject: ${error}` );
-		errors_array.push( return_error );
-	}
-	try{
-		ConditionsObject.assertConditionsObject( input_object._conditions );
-	} catch(error){
-		return_error = new Error( `input_object._conditions not a ConditionsObject: ${error}` );
-		errors_array.push( return_error );
-	}*/
 	try{
 		AssertNS.assertIsMap( input_object.functionsMap );
 	} catch( error ){
@@ -763,24 +511,30 @@ TestMatrix.prototype.run = async function( input_options = {} ){
 						}
 					}
 					//var bound_function = input_function.bind( subtest.state.thisObject, ...subtest.condition.args );
-					if( typeof(subtest.condition.expected) === 'function' ){
-						AssertNS.deepStrictEqual( await subtest.condition.expected( subtest.state.returnedValue ?? subtest.state.error ), true, `${subtest.id}:customValidator` );
-					} else{ // condition.expected is a value
-						if( subtest.condition.success === true ){
-							AssertNS.deepStrictEqual( await subtest.state.returnedValue, subtest.condition.expected, `${subtest.id}:success` );
-						} else{
-							var validator_function = errorExpected.bind( subtest.state.thisObject, subtest.condition.expected );
-							if( subtest.state.error ){
-								AssertNS.deepStrictEqual( validator_function.call( subtest.state.thisObject, subtest.state.error ), true, `${subtest.id}:throw` );
+					try{
+						if( typeof(subtest.condition.expected) === 'function' ){
+							AssertNS.deepStrictEqual( await subtest.condition.expected( subtest.state.returnedValue ?? subtest.state.error ), true, `${subtest.id}:customValidator` );
+						} else{ // condition.expected is a value
+							if( subtest.condition.success === true ){
+								AssertNS.deepStrictEqual( await subtest.state.returnedValue, subtest.condition.expected, `${subtest.id}:success` );
 							} else{
-								await AssertNS.rejects( subtest.state.returnedValue, validator_function, `${subtest.id}:reject` );
-							} 
+								var validator_function = errorExpected.bind( subtest.state.thisObject, subtest.condition.expected );
+								if( subtest.state.error ){
+									AssertNS.deepStrictEqual( validator_function.call( subtest.state.thisObject, subtest.state.error ), true, `${subtest.id}:throw` );
+								} else{
+									await AssertNS.rejects( subtest.state.returnedValue, validator_function, `${subtest.id}:reject` );
+								} 
+							}
+						}
+					} catch( error ){
+						return_error = error;
+					} finally{
+						if( typeof(subtest.condition.post) === 'function' ){
+							//t.diagnostic('Calling post');
+							await subtest.condition.post.call( subtest.state.thisObject, subtest );
 						}
 					}
-					if( typeof(subtest.condition.post) === 'function' ){
-						//t.diagnostic('Calling post');
-						await subtest.condition.post.call( subtest.state.thisObject, subtest );
-					}
+					if( return_error != null ) throw return_error;
 				} else{
 					options.logFunction( `${subtest.id}: skipped.` );
 				}
@@ -791,6 +545,34 @@ TestMatrix.prototype.run = async function( input_options = {} ){
 	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${_return}`});
 	return _return;
 } // TestMatrix.prototype.run
+
+/**
+### TestMatrix.prototype.addOldConditions
+> A utility function to aid in migrating old test code.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| old_conditions_object | object | The old "plain-old object" style conditions. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.1 | WIP |
+*/
+TestMatrix.prototype.addOldConditions = function( old_conditions_object ){
+	const FUNCTION_NAME = 'TestMatrix.prototype.addOldConditions';
+	for( const condition_key of Object.keys(old_conditions_object) ){
+		const old_condition = old_conditions_object[condition_key];
+		var new_condition = null;
+		if( old_condition.expected?.instanceOf != null ){
+			new_condition = new Condition( { ...old_condition } );
+		} else{
+			new_condition = new Condition( { success: true, ...old_condition } );
+		}
+		this.addCondition( { name: condition_key, condition: new_condition } );
+	}
+} // TestMatrix.prototype.addOldConditions
 
 export function Condition( options = null ){
 	if( !new.target ){
@@ -882,72 +664,6 @@ Condition.isCondition = function( condition_object = null, log_function = Noop.r
 	}
 	return _return;
 }
-/**
-### TestMatrix.create
-> Create a new TestMatrix from options.
-
-#### Parametres
-| name | type | description |
-| --- | --- | --- |
-| input_options | object | Run-time options. \[default: {}\] |
-
-##### `options` Properties
-| name | type | default | description |
-| --- | --- | --- | --- |
-| noop | boolean | false | Skip primary functionality. |
-| noDefaults | boolean | false | Don't apply static default options. |
-| noDynamic | boolean | false | Don't apply dynamic default options. |
-
-#### Returns
-| type | description |
-| --- | --- |
-| TestMatrix | The newly created TestMatrix |
-
-#### Throws
-| code | type | condition |
-| --- | --- | --- |
-| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if a given argument isn't of the correct type. |
-
-#### History
-| version | change |
-| --- | --- |
-| 0.0.1 | WIP |
-*/
-//TestMatrix.create = function( input_options = {} ){
-//	const FUNCTION_NAME = 'TestMatrix.create';
-//	const DEFAULT_OPTIONS = {
-//		noop: false, // Skip primary functionality.
-//		noDefaults: false, // Don't apply static default options.
-//		noDynamic: false, // Don't apply dynamic default options.
-//		functionsObject: null,
-//		conditionsObject: null
-//	};// Variables
-//	var arguments_array = Array.from(arguments);
-//	var _return = null;
-//	var return_error = null;
-//	var options = null;
-//	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${arguments_array}`});
-//	// Parametre checks
-//	if( typeof(input_options) !== 'object' ){
-//		return_error = new TypeError('Param "input_options" is not of type object.');
-//		return_error.code = 'ERR_INVALID_ARG_TYPE';
-//		throw return_error;
-//	}
-//
-//	// Options
-//	options = deriveOptions( input_options, DEFAULT_OPTIONS );
-//	if( options.noop !== true ){
-//		// Function
-//		_return = new TestMatrix();
-//		//if( FunctionsObject.isFunctionsObject( options.functionsObject ) ){
-//		_return.functions = options.functionsObject;
-//		_return.conditions = options.conditionsObject;
-//		//}
-//	} // noop
-//	// Return
-//	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${_return}`});
-//	return _return;
-//} // TestMatrix.create
 
 const NAMESPACE = { ...TestNS };
 Object.defineProperties( NAMESPACE, {

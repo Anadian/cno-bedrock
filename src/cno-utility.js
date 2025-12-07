@@ -31,7 +31,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import { getNowISO } from './cno-time.js';
-	import { fail } from './cno-assert.js';
+	import { assertExpectedError } from './cno-assert.js';
 	//## Standard
 	import { inspect } from 'node:util';
 	//## External
@@ -347,37 +347,37 @@ function multiMerge( a_object, b_object ){
 #### History
 | version | change |
 | --- | --- |
+| 0.1.0 | Rewrote to fix legacy code and work with cno-assert. |
 | 0.0.6 | Copied from [cno-test](https://github.com/Anadian/cno-test) |
 */
 function errorExpected( expected_error = { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' }, received_error ){
 	const FUNCTION_NAME = 'errorExpected';
 	// Variables
 	var _return = false;
-	var message = '';
+	var return_error = null;
+	var true_expected_error = null;
 	//this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${arguments_array}`});
 	//console.log( "%O %O", expected_error, received_error );
 	// Parametre checks
 	// Function
 	if( typeof(expected_error) === 'function' ){
 		_return = expected_error.call( null, received_error );
-		message = `Calling validator function returned false.\n`;
 	} else{
-		if( received_error instanceof expected_error.instanceOf ){
-			if( received_error.code === expected_error.code ){
-				_return = true;
-			} else{
-				message = `Codes don't match:\nreceived ${received_error.code}\nexpected: ${expected_error.code}\n`;
-			}
+		if( expected_error.instanceOf != null ){
+			true_expected_error = Object.assign( expected_error, { constructor: expected_error.instanceOf, instanceOf: undefined } );
 		} else{
-			message = `Types don't match:\nreceived ${typeof(received_error)}\nexpected: ${expected_error.instanceOf}\n`;
+			true_expected_error = expected_error;
+		}
+		try{
+			assertExpectedError( received_error, true_expected_error );
+			_return = true;
+		} catch( error ){
+			return_error = new Error( `${FUNCTION_NAME} caught error: ${error}` );
+			return_error.cause = error;
+			throw return_error;
 		}
 	}
 	// Return
-	//console.log(message)
-	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${_return}: ${message}`});
-	if( _return !== true ){
-		return fail(message);
-	}
 	return _return;
 } // errorExpected
 

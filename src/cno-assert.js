@@ -62,7 +62,7 @@ const FILENAME = 'cno-assert.js';
 | 0.0.3 | Removed message parametre. |
 | 0.0.1 | WIP |
 */
-function assertSameType( actual, expected ){
+export function assertSameType( actual, expected ){
 	// Constants
 	const FUNCTION_NAME = 'assertSameType';
 	// Variables
@@ -98,7 +98,7 @@ function assertSameType( actual, expected ){
 | 0.0.3 | Redone |
 | 0.0.1 | WIP |
 */
-function assertNonstrictNotEqual( actual, expected ){
+export function assertNonstrictNotEqual( actual, expected ){
 	// Constants
 	const FUNCTION_NAME = 'assertNonstrictNotEqual';
 	// Variables
@@ -132,7 +132,7 @@ function assertNonstrictNotEqual( actual, expected ){
 | --- | --- |
 | 0.0.3 | WIP |
 */
-function assertIsEmpty( actual ){
+export function assertIsEmpty( actual ){
 	var return_error = null;
 	if( actual.length !== 0 ){
 		return_error = new AssertNS.AssertionError( { message: `'actual' (${actual}) has a non-zero length.`, actual: actual, operator: 'IsEmpty' } );
@@ -159,7 +159,7 @@ function assertIsEmpty( actual ){
 | --- | --- |
 | 0.0.3 | WIP |
 */
-function assertIsNullOrUndefined( actual ){
+export function assertIsNullOrUndefined( actual ){
 	var return_error = null;
 	if( actual !== null && actual !== undefined ){
 		return_error = new AssertNS.AssertionError( { message: `'actual' (${actual}) is neither null nor undefined.`, actual: actual, operator: 'IsNullOrUndefined' } );
@@ -186,7 +186,7 @@ function assertIsNullOrUndefined( actual ){
 | --- | --- |
 | 0.0.3 | WIP |
 */
-function assertIsNullOrEmpty( actual ){
+export function assertIsNullOrEmpty( actual ){
 	// Constants
 	const FUNCTION_NAME = 'assertIsNullOrEmpty';
 	// Variables
@@ -241,7 +241,7 @@ function assertIsNullOrEmpty( actual ){
 | 0.0.3 | Removed message parametre. |
 | 0.0.1 | WIP |
 */
-function assertStrictlyNotEqual( actual, expected, name, value, expectedType ){
+export function assertStrictlyNotEqual( actual, expected, name, value, expectedType ){
 	// Constants
 	const FUNCTION_NAME = 'assertStrictlyNotEqual';
 	// Variables
@@ -291,7 +291,7 @@ function assertStrictlyNotEqual( actual, expected, name, value, expectedType ){
 | 0.0.3 | Removed message parametre. |
 | 0.0.1 | WIP |
 */
-function assertInstanceof( actual, expected ){
+export function assertInstanceof( actual, expected ){
 	// Constants
 	const FUNCTION_NAME = 'assertInstanceof';
 	// Variables
@@ -326,7 +326,7 @@ function assertInstanceof( actual, expected ){
 | --- | --- |
 | 0.0.1 | WIP |
 */
-function assertExpectedError( actual, expected ){
+export function assertExpectedError( actual, expected ){
 	// Constants
 	const FUNCTION_NAME = 'assertExpectedError';
 	// Variables
@@ -372,7 +372,7 @@ function assertExpectedError( actual, expected ){
 | 0.0.3 | Removed message parametre. |
 | 0.0.1 | WIP |
 */
-function assertObjectsQuantitativelyEqual( actual, expected ){
+export function assertObjectsQuantitativelyEqual( actual, expected ){
 
 	// Constants
 	const FUNCTION_NAME = 'assertObjectsQuantitativelyEqual';
@@ -408,7 +408,7 @@ function assertObjectsQuantitativelyEqual( actual, expected ){
 | 0.0.3 | Removed message parametre. |
 | 0.0.1 | WIP |
 */
-function assertNullOrFunction( actual ){
+export function assertNullOrFunction( actual ){
 	// Constants
 	const FUNCTION_NAME = 'assertNullOrFunction';
 	// Variables
@@ -442,7 +442,7 @@ function assertNullOrFunction( actual ){
 | --- | --- |
 | 0.0.5 | WIP |
 */
-function assertIsMap( actual ){
+export function assertIsMap( actual ){
 	// Constants
 	const FUNCTION_NAME = 'assertIsMap';
 	// Variables

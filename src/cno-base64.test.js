@@ -43,89 +43,76 @@ const LOREM_BUFFER = Buffer.from( "Lorem ipsum dolor sit amet biam. ~~~\u00ff\u0
 
 //# Global Variables
 /**## Functions*/
-Test.test( 'getBase64FromBuffer:throws', function( t ){
+
+TestNS.test( 'getBase64FromBuffer:throws', async function( t ){
 	t.diagnostic( t.name );
-	const test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.getBase64FromBuffer,
-			namespaceExport: NamespaceExport.getBase64FromBuffer,
-			namedExport: getBase64FromBuffer
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getBase64FromBuffer } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getBase64FromBuffer } );
+	tm.addFunction( { name: 'namedExport', func: getBase64FromBuffer } );
+	var conditions = {
+		input_buffer_type: {
+			args: [
+				true
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
+			}
 		},
-		conditions: {
-			input_buffer_type: {
-				args: [
-					true
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
-			},
-			input_buffer_null: {
-				args: [
-					null
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
-			},
-			input_options_type: {
-				args: [
-					Buffer.from( [ 0 ] ),
-					true
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
+		input_buffer_null: {
+			args: [
+				null
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
+			}
+		},
+		input_options_type: {
+			args: [
+				Buffer.from( [ 0 ] ),
+				true
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
 			}
 		}
 	};
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			var bound_function = input_function.bind( null, ...condition.args );
-			var validator_function = Test.errorExpected.bind( null, condition.expected );
-			Test.assert.throws( bound_function, validator_function );
-		}
-	}
+	tm.addOldConditions( conditions );
+	await tm.run();
 } );
-Test.test( 'getBase64FromBuffer:returns', function( t ){
+TestNS.test( 'getBase64FromBuffer:returns', async function( t ){
 	t.diagnostic( t.name );
-	var test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.getBase64FromBuffer,
-			namespaceExport: NamespaceExport.getBase64FromBuffer,
-			namedExport: getBase64FromBuffer
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getBase64FromBuffer } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getBase64FromBuffer } );
+	tm.addFunction( { name: 'namedExport', func: getBase64FromBuffer } );
+	var conditions = {
+		input_buffer_default: {
+			args: [
+				LOREM_BUFFER
+			],
+			expected: 'TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQgYmlhbS4gfn5-w7_Dvw'
 		},
-		conditions: {
-			input_buffer_default: {
-				args: [
-					LOREM_BUFFER
-				],
-				expected: 'TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQgYmlhbS4gfn5-w7_Dvw'
-			},
-			input_options_noop: {
-				args: [
-					LOREM_BUFFER,
-					{
-						noop: true
-					}
-				],
-				expected: ''
-			},
-			input_options_noDefaults: {
-				args: [
-					LOREM_BUFFER,
-					{
-						noDefaults: true
-					}
-				],
-				expected: 'TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQgYmlhbS4gfn5+w7/Dvw'
-			}
+		input_options_noop: {
+			args: [
+				LOREM_BUFFER,
+				{
+					noop: true
+				}
+			],
+			expected: ''
+		},
+		input_options_noDefaults: {
+			args: [
+				LOREM_BUFFER,
+				{
+					noDefaults: true
+				}
+			],
+			expected: 'TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQgYmlhbS4gfn5+w7/Dvw'
 		}
 	};
 	var url_safe = false;
@@ -159,7 +146,7 @@ Test.test( 'getBase64FromBuffer:returns', function( t ){
 				expected = 'm'+expected;
 			} 
 		}
-		test_matrix.conditions['option_set_'+i] = {
+		conditions['option_set_'+i] = {
 			args: [
 				LOREM_BUFFER,
 				{
@@ -171,92 +158,70 @@ Test.test( 'getBase64FromBuffer:returns', function( t ){
 			expected: expected
 		};
 	} //for i
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			var function_return = input_function.apply( null, condition.args );
-			//var validator_function = Test.errorExpected.bind( null, condition.expected );
-			Test.assert.deepStrictEqual( function_return, condition.expected );
-		}
-	}
+	tm.addOldConditions( conditions );
+	await tm.run();
 } );
-Test.test( 'getBufferFromBase64:throws', function( t ){
+TestNS.test( 'getBufferFromBase64:throws', async function( t ){
 	t.diagnostic( t.name );
-	const test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.getBufferFromBase64,
-			namespaceExport: NamespaceExport.getBufferFromBase64,
-			namedExport: getBufferFromBase64
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getBufferFromBase64 } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getBufferFromBase64 } );
+	tm.addFunction( { name: 'namedExport', func: getBufferFromBase64 } );
+	var conditions = {
+		input_string_type: {
+			args: [
+				true
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
+			}
 		},
-		conditions: {
-			input_string_type: {
-				args: [
-					true
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
-			},
-			input_string_empty: {
-				args: [
-					''
-				],
-				expected: {
-					instanceOf: Error,
-					code: 'ERR_INVALID_ARG_VALUE'
-				}
-			},
-			input_options_type: {
-				args: [
-					'Unimportant.',
-					true
-				],
-				expected: {
-					instanceOf: TypeError,
-					code: 'ERR_INVALID_ARG_TYPE'
-				}
+		input_string_empty: {
+			args: [
+				''
+			],
+			expected: {
+				instanceOf: Error,
+				code: 'ERR_INVALID_ARG_VALUE'
+			}
+		},
+		input_options_type: {
+			args: [
+				'Unimportant.',
+				true
+			],
+			expected: {
+				instanceOf: TypeError,
+				code: 'ERR_INVALID_ARG_TYPE'
 			}
 		}
 	};
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			var bound_function = input_function.bind( null, ...condition.args );
-			var validator_function = Test.errorExpected.bind( null, condition.expected );
-			Test.assert.throws( bound_function, validator_function );
-		}
-	}
+	tm.addOldConditions( conditions );
+	await tm.run();
 } );
-Test.test( 'getBufferFromBase64:returns', function( t ){
+TestNS.test( 'getBufferFromBase64:returns', async function( t ){
 	t.diagnostic( t.name );
-	var test_matrix = {
-		functions: {
-			defaultExport: DefaultExport.getBufferFromBase64,
-			namespaceExport: NamespaceExport.getBufferFromBase64,
-			namedExport: getBufferFromBase64
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.getBufferFromBase64 } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.getBufferFromBase64 } );
+	tm.addFunction( { name: 'namedExport', func: getBufferFromBase64 } );
+	var conditions = {
+		input_string_default: {
+			args: [
+				'TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQgYmlhbS4gfn5-w7_Dvw'
+			],
+			expected: LOREM_BUFFER
 		},
-		conditions: {
-			input_string_default: {
-				args: [
-					'TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQgYmlhbS4gfn5-w7_Dvw'
-				],
-				expected: LOREM_BUFFER
-			},
-			input_options_noOptions: {
-				args: [
-					'TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQgYmlhbS4gfn5-w7_Dvw',
-					{
-						noop: true,
-						noDefaults: true
-					}
-				],
-				expected: null
-			},
+		input_options_noOptions: {
+			args: [
+				'TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQgYmlhbS4gfn5-w7_Dvw',
+				{
+					noop: true,
+					noDefaults: true
+				}
+			],
+			expected: null
 		}
 	};
 	var url_safe = false;
@@ -279,7 +244,7 @@ Test.test( 'getBufferFromBase64:returns', function( t ){
 				input_string = 'm'+input_string;
 			} 
 		}
-		test_matrix.conditions['option_set_'+i] = {
+		conditions['option_set_'+i] = {
 			args: [
 				input_string,
 				{
@@ -289,16 +254,8 @@ Test.test( 'getBufferFromBase64:returns', function( t ){
 			expected: LOREM_BUFFER
 		};
 	} //for i
-	for( const function_key of Object.keys( test_matrix.functions ) ){
-		var input_function = test_matrix.functions[function_key];
-		for( const condition_key of Object.keys( test_matrix.conditions ) ){
-			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
-			var condition = test_matrix.conditions[condition_key];
-			var function_return = input_function.apply( null, condition.args );
-			//var validator_function = Test.errorExpected.bind( null, condition.expected );
-			Test.assert.deepStrictEqual( function_return, condition.expected );
-		}
-	}
+	tm.addOldConditions( conditions );
+	await tm.run();
 } );
 
 // cno-base64.test.js EOF

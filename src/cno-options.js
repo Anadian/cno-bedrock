@@ -30,7 +30,8 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import NOOP from './cno-noop.js'
+	import NOOP from './cno-noop.js';
+	import { assertSameType } from './cno-assert.js';
 	//## Standard
 	//## External
 //# Constants
@@ -78,17 +79,85 @@ function deriveOptions( input_options, default_options, dynamic_function = null,
 	if( standard_options !== false ){
 		options = Object.assign( options, deriveOptions.STANDARD_OPTIONS, input_options );
 	}
-	if( input_options.noDefaults !== true && default_options != null ){
+	if( input_options?.noDefaults !== true && default_options != null ){
 		options = Object.assign( options, default_options, input_options );
-		if( input_options.noDynamic !== true && typeof(dynamic_function) === 'function' && dynamic_function != null ){
+		if( input_options?.noDynamic !== true && typeof(dynamic_function) === 'function' && dynamic_function != null ){
 			options = Object.assign( options, dynamic_function.call( this, options ), input_options );
 		} // noDynamic
 	} else{
-		options = Object.assign( {}, input_options );
+		options = Object.assign( options, input_options );
 	} // noDefaults
 	_return = options;
+//	try{
+//		deriveOptions.assertOptions( _return );
+//	} catch( error ){
+//		console.error( 'options=%o error=%o input_options=%o default_options=%o dynamic_function=%o STANDARD_OPTIONS=%o', options, error, input_options, default_options, dynamic_function, deriveOptions.STANDARD_OPTIONS );
+//	}
 	return _return;
 } // deriveOptions
+deriveOptions.assertOptions = function( options_object ){
+	var return_error = null;
+	var errors_array = [];
+	try{
+		assertSameType( options_object, deriveOptions.STANDARD_OPTIONS );
+	} catch( error ){
+		return_error = new Error( `Given "object" is not an object: ${error}` );
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	try{
+		assertSameType( options_object.noop, deriveOptions.STANDARD_OPTIONS.noop );
+	} catch( error ){
+		return_error = new Error( `For property "noop": ${error}` );
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	try{
+		assertSameType( options_object.noDefaults, deriveOptions.STANDARD_OPTIONS.noDefaults );
+	} catch( error ){
+		return_error = new Error( `For property "noDefaults": ${error}` );
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	try{
+		assertSameType( options_object.noDynamic, deriveOptions.STANDARD_OPTIONS.noDynamic );
+	} catch( error ){
+		return_error = new Error( `For property "noDynamic": ${error}` );
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	try{
+		assertSameType( options_object.logFunction, deriveOptions.STANDARD_OPTIONS.logFunction );
+	} catch( error ){
+		return_error = new Error( `For property "logFunction": ${error}` );
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	try{
+		assertSameType( options_object.validationFunction, deriveOptions.STANDARD_OPTIONS.validationFunction );
+	} catch( error ){
+		return_error = new Error( `For property "validationFunction": ${error}` );
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	if( errors_array.length > 1 ){
+		return_error = new AggregateError( errors_array );
+		throw return_error;
+	} else if( errors_array.length === 1 ){
+		return_error = errors_array[0];
+		throw return_error;
+	}
+}
+deriveOptions.isOptions = function( options_object ){
+	var _return = false;
+	try{
+		deriveOptions.assertOptions( options_object );
+		_return = true;
+	} catch( error ){
+		_return = false;
+	}
+	return _return;
+}
 Object.defineProperties( deriveOptions, {
 	STANDARD_OPTIONS: {
 		value: {
