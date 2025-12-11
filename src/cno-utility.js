@@ -380,6 +380,26 @@ function errorExpected( expected_error = { instanceOf: TypeError, code: 'ERR_INV
 	// Return
 	return _return;
 } // errorExpected
+/**
+### removeFromArrayAt
+> Returns a new array containing only elements from before or after the given index of the given array.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| array | Array | The array to copy from; the original array is not mutated. |
+| index | number | The index to be effectively removed from the new copy of the array. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| Array | A new copy of the given array minus the element at the given index. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.1 | WIP |
+*/
 function removeFromArrayAt( array, index ){
 	return [ ...array.slice( 0, index ), ...array.slice( index + 1, array.length ) ];
 }
@@ -404,7 +424,6 @@ Object.defineProperties( NAMESPACE, {
 	},
 	matchByKey: {
 		value: matchByKey,
-		writable: true,
 		enumerable: true
 	},
 	isStrictlyEqualByPropertiesAtPath: {
@@ -426,10 +445,14 @@ Object.defineProperties( NAMESPACE, {
 	errorExpected: {
 		value: errorExpected,
 		enumerable: true
-	}
+	},
+	removeFromArrayAt: {
+		value: removeFromArrayAt,
+		enumerable: true
+	},
 } );
 
-export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, errorExpected };
+export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, errorExpected, removeFromArrayAt };
 
 // cno-utility.js EOF
 

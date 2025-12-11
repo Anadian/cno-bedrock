@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+/**
+# [cno-vector.test.js](src/cno-vector.test.js)
+> Tests for [`cno-vector`](src/cno-vector.js).
+
+Author: Anadian
+
+Code license: MIT
+```
+	Copyright 2025 Anadian
+	Permission is hereby granted, free of charge, to any person obtaining a copy of this 
+software and associated documentation files (the "Software"), to deal in the Software 
+without restriction, including without limitation the rights to use, copy, modify, 
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to 
+permit persons to whom the Software is furnished to do so, subject to the following 
+conditions:
+	The above copyright notice and this permission notice shall be included in all copies 
+or substantial portions of the Software.
+	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A 
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT 
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF 
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE 
+OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+Documentation License: [![Creative Commons License](https://i.creativecommons.org/l/by-sa/4.0/88x31.png)](http://creativecommons.org/licenses/by-sa/4.0/)
+> The source-code comments and documentation are written in [GitHub Flavored Markdown](https://github.github.com/gfm/).
+
+*/
+
+//# Dependencies
+	//## Internal
+	import Vector from './cno-vector.js';
+	import TestNS from './cno-test-matrix.js';
+	//## Standard
+	//## External
+//# Constants
+const FILENAME = 'cno-vector.test.js';
+//## Errors
+
+//# Global Variables
+/**## Functions*/
+TestNS.test( 'original', function( t ){
+	var vecArr = Vector( [1, 2] );
+	var vecRect = Vector( { x: 3, y: 4, w: 5, h: 6 } );
+	var vecRGBA = Vector( { r: 7, g: 8, b: 9, a: 10 } );
+	var vecArg = Vector( 11, 12, 13, 14 );
+	console.log( vecArr.x, vecRect.g, vecRGBA.z, vecArg.t, vecArg.dimensions);
+	vecArr.dim[2] = 15;
+	vecRect.r = 16;
+	vecRGBA.w = 17;
+	console.log( `vecArr: %s vecRect: ${vecRect} vecRGBA: ${vecRGBA.toString( true )} vecArg:`, vecArr, vecArg );
+	vecArr.add( vecRect );
+	vecRect.sub( vecRGBA );
+	vecRGBA.scale( 4 );
+	console.log( `${vecArr} ${vecRect} ${vecRGBA} ${vecArg}` );
+	console.log( vecArr.magnitude, vecRect.innerAngle, vecRGBA.angle, vecArg.euclidian );
+	console.log( Vector.cross( Vector([vecArr.x, vecArr.y]), Vector([vecRGBA.x, vecRGBA.y]) ) );
+
+	//Pythagorean Thereom
+	var vecA = new Vector( [ 3, 5 ] );
+	var vecB = new Vector( [ 8, 4 ] );
+	var res1 = Vector.pythagoreanDistance( vecA, vecB );
+	var res2 = Vector.sub( vecB, vecA ).radius;
+	console.log( '%d %d', res1, res2 );
+
+	//Sorting tests
+	var vecSort = Vector( [ 1, 2, -3, 40, -50, 0, Number.NEGATIVE_INFINITY, Vector.PI, Number.EPSILON, Number.POSITIVE_INFINITY, 60, Number.MAX_VALUE, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, Number.NAN ] );
+	console.log( `Unsorted: ${vecSort}\nLowestFirst: ${vecSort.sortComponentsLowestFirst()}\nHighestFirst: ${vecSort.sortComponentsHighestFirst()}\nSmallestFirst: ${vecSort.sortComponentsSmallestFirst()}\nLargestFirst: ${vecSort.sortComponentsLargestFirst()}` );
+} );
+
+// cno-vector.test.js EOF
+

@@ -1,7 +1,48 @@
 #!/usr/bin/env node
-import Vector from './cno-vector.js';
-import { clamp, inRange, eq, gte, gt, lte, lt } from 'lodash';
-import * as MathJS from 'mathjs';
+/**
+# [cno-math.js](src/cno-math.js)
+> Missing math library functions.
+
+Author: Anadian
+
+Code license: MIT
+```
+	Copyright 2025 Anadian
+	Permission is hereby granted, free of charge, to any person obtaining a copy of this 
+software and associated documentation files (the "Software"), to deal in the Software 
+without restriction, including without limitation the rights to use, copy, modify, 
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to 
+permit persons to whom the Software is furnished to do so, subject to the following 
+conditions:
+	The above copyright notice and this permission notice shall be included in all copies 
+or substantial portions of the Software.
+	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A 
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT 
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF 
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE 
+OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+Documentation License: [![Creative Commons License](https://i.creativecommons.org/l/by-sa/4.0/88x31.png)](http://creativecommons.org/licenses/by-sa/4.0/)
+> The source-code comments and documentation are written in [GitHub Flavored Markdown](https://github.github.com/gfm/).
+
+*/
+
+//# Dependencies
+	//## Internal
+	import Vector from './cno-vector.js';
+	import { removeFromArrayAt } from './cno-utility.js';
+	//## Standard
+	//## External
+	import { clamp, inRange, eq, gte, gt, lte, lt } from 'lodash';
+	import * as MathJS from 'mathjs';
+
+//# Constants
+const FILENAME = 'cno-math.js';
+//## Errors
+
+//# Global Variables
+/**## Functions*/
 
 const CONSTANTS = {};
 Object.defineProperties( CONSTANTS, {
@@ -30,16 +71,16 @@ Object.defineProperties( CONSTANTS, {
 		enumerable: true
 	}
 } );
-function BitRotateLeft( bitsize, x, places ){
+function bitRotateLeft( bitsize, x, places ){
 	return ( x << places | x >> ( bitsize - places ) );
 }
-function BitRotateRight( bitsize, x, places ){
+function bitRotateRight( bitsize, x, places ){
 	return ( x >> places | x << ( bitsize - places ) );
 }
 //function Clamp( input, min, max ){
 //	return Math.min( Math.max( input, min ), max );
 //} // use _.clamp
-function Overflow( input, min, max ){
+function overflow( input, min, max ){
 	var _return = 0.0f;
 	var range = ( max - min );
 	if( input < min ){
@@ -52,8 +93,8 @@ function Overflow( input, min, max ){
 	return _return;
 }
 // InRange: use _.inRange
-function NormalisePolarAngle( angle_deg ){
-	return Overflow( angle_deg, 0, 360 );
+function normalisePolarAngle( angle_deg ){
+	return overflow( angle_deg, 0, 360 );
 }
 const COMPARISON_PRIMITIVES = {};
 Object.defineProperties( COMPARISON_PRIMITIVES, {
@@ -197,16 +238,27 @@ function Bound( min, max, mode = BOUND_TYPE.NORMAL ){
 	} );
 	return this;
 } // Bound
-Bound.sortLowerFirst = function( bound_a, bound_b ){
-	return bound_a.lower - bound_b.lower;
-}
-function BoundList(){
+Object.defineProperties( Bound, {
+	sortLowestFirst: {
+		value: function( bound_a, bound_b ){
+			return bound_a.lower - bound_b.lower;
+		}
+		writable: false,
+		enumerable: true
+	},
+	MODES: {
+		value: BOUND_TYPE,
+		writable: false,
+		enumerable: true
+	}
+} );
+Bound.sortLowerFirst = function BoundList(){
 	if( !new.target ){
 		return new BoundList();
 	}
 	Object.defineProperties( this, {
 		boundsArray: {
-			value: boundsArray,
+			value: [],
 			writable: true,
 			enumerable: true
 		},
@@ -294,13 +346,44 @@ function BoundList(){
 	} );
 } // BoundList
 
-const NAMESPACE = { ...MathJS };
+const NAMESPACE = { ...MathJS, ...CONSTANTS, ...COMPARISON_PRIMITIVES };
 Object.defineProperties( NAMESPACE, {
-	vector: {
-		value: vector,
-		writable: true,
+	Vector: {
+		value: Vector,
 		enumerable: true
 	},
-	
-
+	bitRotateLeft: {
+		value: bitRotateLeft,
+		enumerable: true
+	},
+	bitRotateRight: {
+		value: bitRotateRight,
+		enumerable: true
+	},
+	clamp: {
+		value: clamp,
+		enumerable: true
+	},
+	inRange: {
+		value: inRange,
+		enumerable: true
+	},
+	overflow: {
+		value: overflow,
+		enumerable: true
+	},
+	normalisePolarAngle: {
+		value: normalisePolarAngle,
+		enumerable: true
+	},
+	Bound: {
+		value: Bound,
+		enumerable: true
+	},
+	BoundList: {
+		value: BoundList,
+		enumerable: true
+	}
 } );
+
+export { NAMESPACE as default, ...MathJS, ...CONSTANTS, ...COMPARISON_PRIMITIVES, Vector, bitRotateLeft, bitRotateRight, clamp, inRange, overflow, normalisePolarAngle, Bound, BoundList };

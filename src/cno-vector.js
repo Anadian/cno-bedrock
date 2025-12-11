@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
-# [cno-vector.js](source/cno-vector.js)
+# [cno-vector.js](src/cno-vector.js)
 > Robust vectors with arbitrary dimensions.
 
 Author: Anadian
@@ -61,10 +61,11 @@ const FILENAME = 'cno-vector.js';
 #### History
 | version | change |
 | --- | --- |
+| 0.1.1 | Use `new.target`. |
 | 0.0.0 | Introduced |
 */
 export default function Vector( options ){
-	if( !( this instanceof Vector ) ){
+	if( !new.target ){
 		var argArr = Array.from( arguments );
 		return ( new Vector( ...argArr ) );
 	}
@@ -770,34 +771,33 @@ Vector.pythagoreanDistance = function( vecA, vecB ){
 	return Math.sqrt( x**2 + y**2 ); //Pythagorean identity
 }
 
-
-async function main(){
-	var vecArr = Vector( [1, 2] );
-	var vecRect = Vector( { x: 3, y: 4, w: 5, h: 6 } );
-	var vecRGBA = Vector( { r: 7, g: 8, b: 9, a: 10 } );
-	var vecArg = Vector( 11, 12, 13, 14 );
-	console.log( vecArr.x, vecRect.g, vecRGBA.z, vecArg.t, vecArg.dimensions);
-	vecArr.dim[2] = 15;
-	vecRect.r = 16;
-	vecRGBA.w = 17;
-	console.log( `vecArr: %s vecRect: ${vecRect} vecRGBA: ${vecRGBA.toString( true )} vecArg:`, vecArr, vecArg );
-	vecArr.add( vecRect );
-	vecRect.sub( vecRGBA );
-	vecRGBA.scale( 4 );
-	console.log( `${vecArr} ${vecRect} ${vecRGBA} ${vecArg}` );
-	console.log( vecArr.magnitude, vecRect.innerAngle, vecRGBA.angle, vecArg.euclidian );
-	console.log( Vector.cross( Vector([vecArr.x, vecArr.y]), Vector([vecRGBA.x, vecRGBA.y]) ) );
-
-	//Pythagorean Thereom
-	var vecA = new Vector( [ 3, 5 ] );
-	var vecB = new Vector( [ 8, 4 ] );
-	var res1 = Vector.pythagoreanDistance( vecA, vecB );
-	var res2 = Vector.sub( vecB, vecA ).radius;
-	console.log( '%d %d', res1, res2 );
-
-	//Sorting tests
-	var vecSort = Vector( [ 1, 2, -3, 40, -50, 0, Number.NEGATIVE_INFINITY, Vector.PI, Number.EPSILON, Number.POSITIVE_INFINITY, 60, Number.MAX_VALUE, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, Number.NAN ] );
-	console.log( `Unsorted: ${vecSort}\nLowestFirst: ${vecSort.sortComponentsLowestFirst()}\nHighestFirst: ${vecSort.sortComponentsHighestFirst()}\nSmallestFirst: ${vecSort.sortComponentsSmallestFirst()}\nLargestFirst: ${vecSort.sortComponentsLargestFirst()}` );
-}
-
-main();
+//async function main(){
+//	var vecArr = Vector( [1, 2] );
+//	var vecRect = Vector( { x: 3, y: 4, w: 5, h: 6 } );
+//	var vecRGBA = Vector( { r: 7, g: 8, b: 9, a: 10 } );
+//	var vecArg = Vector( 11, 12, 13, 14 );
+//	console.log( vecArr.x, vecRect.g, vecRGBA.z, vecArg.t, vecArg.dimensions);
+//	vecArr.dim[2] = 15;
+//	vecRect.r = 16;
+//	vecRGBA.w = 17;
+//	console.log( `vecArr: %s vecRect: ${vecRect} vecRGBA: ${vecRGBA.toString( true )} vecArg:`, vecArr, vecArg );
+//	vecArr.add( vecRect );
+//	vecRect.sub( vecRGBA );
+//	vecRGBA.scale( 4 );
+//	console.log( `${vecArr} ${vecRect} ${vecRGBA} ${vecArg}` );
+//	console.log( vecArr.magnitude, vecRect.innerAngle, vecRGBA.angle, vecArg.euclidian );
+//	console.log( Vector.cross( Vector([vecArr.x, vecArr.y]), Vector([vecRGBA.x, vecRGBA.y]) ) );
+//
+//	//Pythagorean Thereom
+//	var vecA = new Vector( [ 3, 5 ] );
+//	var vecB = new Vector( [ 8, 4 ] );
+//	var res1 = Vector.pythagoreanDistance( vecA, vecB );
+//	var res2 = Vector.sub( vecB, vecA ).radius;
+//	console.log( '%d %d', res1, res2 );
+//
+//	//Sorting tests
+//	var vecSort = Vector( [ 1, 2, -3, 40, -50, 0, Number.NEGATIVE_INFINITY, Vector.PI, Number.EPSILON, Number.POSITIVE_INFINITY, 60, Number.MAX_VALUE, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, Number.NAN ] );
+//	console.log( `Unsorted: ${vecSort}\nLowestFirst: ${vecSort.sortComponentsLowestFirst()}\nHighestFirst: ${vecSort.sortComponentsHighestFirst()}\nSmallestFirst: ${vecSort.sortComponentsSmallestFirst()}\nLargestFirst: ${vecSort.sortComponentsLargestFirst()}` );
+//}
+//
+//main();
