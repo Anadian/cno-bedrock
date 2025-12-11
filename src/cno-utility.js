@@ -380,6 +380,9 @@ function errorExpected( expected_error = { instanceOf: TypeError, code: 'ERR_INV
 	// Return
 	return _return;
 } // errorExpected
+function removeFromArrayAt( array, index ){
+	return [ ...array.slice( 0, index ), ...array.slice( index + 1, array.length ) ];
+}
 
 const NAMESPACE = {};
 Object.defineProperties( NAMESPACE, {

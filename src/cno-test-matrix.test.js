@@ -33,6 +33,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	import TestNS from './cno-test-matrix.js';
 	import Noop from './cno-noop.js';
 	import { TestMatrix, Condition } from './cno-test-matrix.js';
+	import { AssertionError } from './cno-assert.js';
 	//## Standard
 	//## External
 
@@ -137,10 +138,61 @@ TestNS.test( 'TestMatrix:constructor:returns', async function( t ){
 		console.log( error );
 	}
 } );
-TestNS.test( 'TestMatrix:complexConditions', async function( t ){
+TestNS.test( 'TestMatrix.prototype.addFunction', async function( t ){
 	t.diagnostic( t.name );
-	var test_matrix;
 	var return_error = null;
+	var tm = new TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'addFunction', func: tm.addFunction } );
+	tm.addCondition( {
+		name: 'too-many-args',
+		success: false,
+		args: [ 0, 1, 2 ],
+		expected: { constructor: Error }
+	} );
+	tm.addCondition( {
+		name: 'too-few-args',
+		success: false,
+		args: [],
+		expected: { constructor: Error }
+	} );
+	tm.addCondition( {
+		name: 'invalid-name',
+		success: false,
+		args: [ false, Noop.returnTrue ],
+		expected: {
+			constructor: AssertionError,
+			code: 'ERR_ASSERTION_STRICTLYNOTEQUAL'
+		}
+	} );
+	tm.addCondition( {
+		name: 'invalid-func',
+		success: false,
+		args: [ 'invalid-func', false ],
+		expected: {
+			constructor: TypeError,
+			code: 'ERR_INVALID_ARG_TYPE'
+		}
+	} );
+	tm.addCondition( {
+		name: 'input-options-non-object',
+		success: false,
+		args: [ false ],
+		expected: {
+			constructor: TypeError,
+			code: 'ERR_INVALID_ARG_TYPE'
+		}
+	} );
+	await tm.run();
+	tm.functionsMap.clear();
+	tm.addFunction( 'multi-arg-success', Noop.returnTrue );
+	tm.conditionsMap.clear();
+	tm.addCondition( {
+		name: 'multi-arg-success',
+		success: true,
+		args: [],
+		expected: true
+	} );
+	await tm.run();
 } );
 
 // cno-test-matrix.test.js EOF

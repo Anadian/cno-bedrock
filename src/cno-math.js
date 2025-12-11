@@ -1,0 +1,306 @@
+#!/usr/bin/env node
+import Vector from './cno-vector.js';
+import { clamp, inRange, eq, gte, gt, lte, lt } from 'lodash';
+import * as MathJS from 'mathjs';
+
+const CONSTANTS = {};
+Object.defineProperties( CONSTANTS, {
+	PI: {
+		value: 3.14159265358979323,
+		enumerable: true
+	},
+	HALF_PI: {
+		value: this.PI / 2,
+		enumerable: true
+	},
+	SQRT3: {
+		value: Math.sqrt( 3 ),
+		enumerable: true
+	},
+	SQRT1_3: {
+		value: this.SQRT3 / 3,
+		enumerable: true
+	},
+	DEG_TO_RAD: {
+		value: this.PI / 180,
+		enumerable: true
+	},
+	RAD_TO_DEG: {
+		value: 180 / this.PI,
+		enumerable: true
+	}
+} );
+function BitRotateLeft( bitsize, x, places ){
+	return ( x << places | x >> ( bitsize - places ) );
+}
+function BitRotateRight( bitsize, x, places ){
+	return ( x >> places | x << ( bitsize - places ) );
+}
+//function Clamp( input, min, max ){
+//	return Math.min( Math.max( input, min ), max );
+//} // use _.clamp
+function Overflow( input, min, max ){
+	var _return = 0.0f;
+	var range = ( max - min );
+	if( input < min ){
+		_return = ( max - ( ( min - input ) % range ) );
+	} else if( input > max ){
+		_return = ( min + ( ( input - max ) % range ) );
+	} else{
+		_return = input;
+	}
+	return _return;
+}
+// InRange: use _.inRange
+function NormalisePolarAngle( angle_deg ){
+	return Overflow( angle_deg, 0, 360 );
+}
+const COMPARISON_PRIMITIVES = {};
+Object.defineProperties( COMPARISON_PRIMITIVES, {
+	equal: {
+		value: eq,
+		enumerable: true
+	},
+	greaterOrEqual: {
+		value: gte,
+		enumerable: true
+	},
+	greater: {
+		value: gt,
+		enumerable: true
+	},
+	lesserOrEqual: {
+		value: lte,
+		enumerable: true
+	},
+	lesser: {
+		value: lt,
+		enumerable: true
+	}
+} );
+const BOUND_TYPE = {};
+Object.defineProperties( BOUND_TYPE, {
+	NORMAL: {
+		value: 0, // Inclusive on lower bound, exclusive on upper bound.
+		enumerable: true
+	},
+	INCLUSIVE: {
+		value: 1, // Inclusive on both
+		enumerable: true
+	},
+	EXCLUSIVE: {
+		value: 2, // Exclusive on both
+		enumerable: true
+	}
+} );
+function Bound( min, max, mode = BOUND_TYPE.NORMAL ){
+	if( !new.target ){
+		return new Bound( min, max, mode );
+	}
+	Object.defineProperties( this, {
+		mode: {
+			value: mode,
+			writable: true,
+			enumerable: true
+		},
+		lower: {
+			value: min,
+			writable: true,
+			enumerable: true
+		},
+		upper: {
+			value: max,
+			writable: true,
+			enumerable: true
+		},
+		size: {
+			get(){
+				return this.upper - this.lower;
+			}
+			enumerable: true
+		},
+		inNormal: {
+			value: ( x ) => { return inRange( x, this.lower, this.higher ); },
+			enumerable: false
+		},
+		inInclusive: {
+			value: ( x ) => { return COMPARISON_PRIMITIVES.greaterOrEqual( x, this.lower ) && COMPARISON_PRIMITIVES.lesserOrEqual( x, this.upper ); },
+			enumerable: false
+		},
+		inExclusive: {
+			value: ( x ) => { return COMPARISON_PRIMITIVES.greater( x, this.lower ) && COMPARISON_PRIMITIVES.lesser( x, this.upper ); },
+			enumerable: false
+		},
+		isIn: {
+			value: ( x ) => {
+				var _return = false;
+				switch( this.mode ){
+					case BOUND_TYPE.INCLUSIVE: _return = this.inInclusive( x ); break;
+					case BOUND_TYPE.EXCLUSIVE: _return = this.inExclusive( x ); break;
+					default: _return = this.inNormal( x ); break;
+				}
+			},
+			enumerable: false
+		},
+		overlap: {
+			value: ( bound ) => {
+				var _return = 0;
+				if( this.isIn( bound.lower ) ){
+					_return |= 0b01;
+				}
+				if( this.isIn( bound.upper ) ){
+					_return |= 0b10;
+				}
+				if( bound.isIn( this.lower ) ){
+					_return |= 0b0100;
+				}
+				if( bound.isIn( this.upper ) ){
+					_return |= 0b1000;
+				}
+				return _return;
+			},
+			enumerable: false
+		},
+		min: {
+			value: ( x ) => {
+				if( lesserOrEqual( x, this.upper ) ) return x;
+				else return this.upper;
+			},
+			enumerable: false
+		},
+		max: {
+			value: ( x ) => {
+				if( greaterOrEqual( x, this.lower ) ) return x;
+				else return this.lower;
+			},
+			enumerable: false
+		},
+		clamp: {
+			value: ( x ) => {
+				return this.min( this.max( x ) );
+			},
+			enumerable: false
+		},
+		merge: {
+			value: ( bound ) => {
+				this.lower = this.min( bound.lower );
+				this.upper = this.max( bound.upper );
+			},
+			enumerable: false
+		},
+		toString: {
+			value: () => {
+				return `${this.mode === BOUND_TYPE.EXCLUSIVE ? '(' : '['}${this.lower},${this.upper}${this.mode === BOUND_TYPE.INCLUSIVE ? ']' : ')'}`;
+			},
+			enumerable: false
+		}
+	} );
+	return this;
+} // Bound
+Bound.sortLowerFirst = function( bound_a, bound_b ){
+	return bound_a.lower - bound_b.lower;
+}
+function BoundList(){
+	if( !new.target ){
+		return new BoundList();
+	}
+	Object.defineProperties( this, {
+		boundsArray: {
+			value: boundsArray,
+			writable: true,
+			enumerable: true
+		},
+		bounds: {
+			get(){
+				return this.boundsArray.length;
+			},
+			enumerable: true
+		},
+		lowest: {
+			get(){
+				return this.boundsArray[0].lower;
+			},
+			enumerable: true
+		},
+		highest: {
+			get(){
+				return this.boundsArray[this.bounds - 1].upper;
+			},
+			enumerable: true
+		},
+		sortLowestFirst: {
+			value: () => {
+				this.boundsArray.sort( Bound.sortLowerFirst );
+			},
+			enumerable: false
+		},
+		reduce: {
+			value: () => {
+				var need_repeat = false;
+				do{
+					need_repeat = false;
+					for( var i = 0; i < ( this.bounds - 1 ); i++ ){
+						var bound_a = this.boundsArray[i];
+						for( var j = (i + 1); j < this.bounds; ){
+							var bound_b = this.boundsArray[j];
+							var overlap_report = bound_a.overlap( bound_b );
+							if( overlap_report != 0 ){
+								// Remove bound_b
+								bound_a.merge( bound_b );
+								this.boundsArray[i] = bound_a;
+								this.boundsArray = removeFromArrayAt( this.boundsArray, j );
+								need_repeat = true;
+							} else{
+								j++;
+							}
+						} // for j
+					} // for i
+				} while( need_repeat );
+				this.sortLowestFirst();
+			},
+			enumerable: false
+		},
+		mergeAdd: {
+			value: ( new_bound ) => {
+				var merged = false;
+				for( var i = 0; i < this.bounds; i++ ){
+					var overlap_report = this.boundsArray[i].overlap( new_bound );
+					if( overlap_report != 0 ){
+						this.boundsArray[i].merge( new_bound );
+						merged = true;
+						i = this.bounds;
+					}
+				}
+				if( merged == false ){
+					this.boundsArray.push( new_bound );
+					this.reduce();
+				}
+			},
+			enumerable: false
+		},
+		isIn: {
+			value: ( x ) => {
+				var _return = false;
+				for( const bound of this.boundsArray ){
+					if( bound.isIn( x ) ){
+						_return = true;
+						break;
+					}
+				}
+				return _return;
+			},
+			enumerable: false
+		}
+	} );
+} // BoundList
+
+const NAMESPACE = { ...MathJS };
+Object.defineProperties( NAMESPACE, {
+	vector: {
+		value: vector,
+		writable: true,
+		enumerable: true
+	},
+	
+
+} );

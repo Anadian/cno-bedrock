@@ -124,7 +124,7 @@ function main_test(){
 	};
 	Bedrock.assert.assertObjectsQuantitativelyEqual( Bedrock.deriveOptions( current_options, default_options, dynamic_function, false ), { a: 0 } );
 	current_options = { noDefaults: true };
-	Bedrock.assert.assertObjectsQuantitativelyEqual( Bedrock.deriveOptions( current_options, null ), { noDefaults: true } );
+	Bedrock.assert.assertObjectsQuantitativelyEqual( Bedrock.deriveOptions( current_options, null, null, false ), { noDefaults: true } );
 	try{
 		Bedrock.utility.getAnnotatedObject( false );
 	} catch( error ){

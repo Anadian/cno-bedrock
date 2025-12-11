@@ -1,0 +1,803 @@
+#!/usr/bin/env node
+/**
+# [cno-vector.js](source/cno-vector.js)
+> Robust vectors with arbitrary dimensions.
+
+Author: Anadian
+
+Code license: MIT
+```
+	Copyright 2024 Anadian
+	Permission is hereby granted, free of charge, to any person obtaining a copy of this 
+software and associated documentation files (the "Software"), to deal in the Software 
+without restriction, including without limitation the rights to use, copy, modify, 
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to 
+permit persons to whom the Software is furnished to do so, subject to the following 
+conditions:
+	The above copyright notice and this permission notice shall be included in all copies 
+or substantial portions of the Software.
+	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A 
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT 
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF 
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE 
+OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+Documentation License: [![Creative Commons License](https://i.creativecommons.org/l/by-sa/4.0/88x31.png)](http://creativecommons.org/licenses/by-sa/4.0/)
+> The source-code comments and documentation are written in [GitHub Flavored Markdown](https://github.github.com/gfm/).
+
+*/
+
+//# Dependencies
+	//## Internal
+	//## Standard
+	//## External
+//# Constants
+const FILENAME = 'cno-vector.js';
+//## Errors
+
+//# Global Variables
+/**## Functions*/
+/**
+### Vector
+> Vector type smart constructor.
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| options | object? | Additional options to pass to the smart constructor. |
+
+##### Options Properties
+| name | type | description |
+| --- | --- | --- |
+| packageMeta | PackageMeta? | An instance of [simple-package-meta](https://github.com/Anadian/simple-package-meta) to be used by this instance and any subclasses initialised along with it. |
+| logger | object? | The logger to be used by this instance. |
+| config | ConfigManager? | The [cno-config-manager] instance to be used by the created instance. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if `options` is neither an object nor `null` |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.0 | Introduced |
+*/
+export default function Vector( options ){
+	if( !( this instanceof Vector ) ){
+		var argArr = Array.from( arguments );
+		return ( new Vector( ...argArr ) );
+	}
+	const FUNCTION_NAME = 'Vector';
+	this.dim = [];
+	Object.defineProperties( this, {
+		//base
+		length: {
+			get(){ return this.dim.length }
+		},
+		x: {
+			get(){ return this.dim[0]; },
+			set( value ){ this.dim[0] = value; }
+		},
+		y: {
+			get(){ return this.dim[1]; },
+			set( value ){ this.dim[1] = value; }
+		},
+		z: {
+			get(){ return this.dim[2]; },
+			set( value ){ this.dim[2] = value; }
+		},
+		t: {
+			get(){ return this.dim[3]; },
+			set( value ){ this.dim[3] = value; }
+		},
+		array2d: {
+			get(){
+				return [ this.x, this.y ];
+			},
+			set( value ){
+				this.x = value[0];
+				this.y = value[1];
+			}
+		},
+		array3d: {
+			get(){
+				return [ this.x, this.y, this.z ];
+			},
+			set( value ){
+				this.array2d = value;
+				this.z = value[2];
+			}
+		},
+		array4d: {
+			get(){
+				return [ this.x, this.y, this.z, this.t ];
+			},
+			set( value ){
+				this.array3d = value;
+				this.t = value[3];
+			}
+		},
+		vec2d: {
+			get(){
+				return new Vector( this.array2d );
+			}
+		},
+		vec3d: {
+			get(){
+				return new Vector( this.array3d );
+			}
+		},
+		vec4d: {
+			get(){
+				return new Vector( this.array4d );
+			}
+		},
+		//multiple
+		r: {
+			get(){ 
+				if( this.length > 2 && this.length < 5 ){
+					return this.x; 
+				} else{
+					return this.radius;
+				}
+			},
+			set( value ){ this.x = value; }
+		},
+		a: {
+			get(){
+				if( this.length === 2 ){
+					return this.innerAngle; 
+				} else{
+					return this.t;
+				}
+			},
+			set( value ){ this.t = value; }
+		},
+		w: {
+			get(){
+				if( this.length >= 5 ){
+					return this.t;
+				} else{
+					return this.z;
+				}
+			},
+			set( value ){ 
+				if( this.length >= 5 ){
+					this.t = value;
+				} else{
+					this.z = value;
+				}
+			}
+		},
+		h: {
+			get(){
+				if( this.length >= 5 ){
+					return this.dim[4];
+				} else{
+					return this.t;
+				}
+			},
+			set( value ){ 
+				if( this.length >= 5 ){
+					this.dim[4] = value;
+				} else{
+					this.t = value;
+				}
+			}
+		},
+		d: {
+			get(){
+				if( this.length >= 5 ){
+					return this.dim[5];
+				} else{
+					return this.innerAngle;
+				}
+			},
+			set( value ){
+				if( this.length >= 5 ){
+					this.dim[5] = value;
+				}
+			}
+		},
+		//derived
+		radius: {
+			get(){
+				return ((this.x**2) + (this.y**2))**(1/2);
+			}
+		},
+		magnitude: {
+			get(){ 
+				var ans = this.radius;
+				for( var i = 2; i < this.length; i++ ){
+					ans = ((ans**2) + (this.dim[i]**2))**(1/2);
+				}
+				return ans;
+			}
+		},
+		innerAngle: {
+			get(){
+				return Math.atan( Math.abs(this.y) / Math.abs(this.x) );
+			}
+		},
+		cartesianAngle: {
+			get(){
+				return Vector.cartesianAngle( this );
+			}
+		},
+		area: {
+			get(){
+				if( this.length >= 4 ){
+					return (this.z * this.t);
+				} else{
+					return (this.x * this.y);
+				}
+			}
+		},
+		volume: {
+			get(){
+				if( this.length >=6 ){
+					return (this.w * this.h * this.d);
+				}
+			}
+		},
+		centre: {
+			get(){
+				if( this.length >= 6 ){
+					return new Vector( (this.x + (this.w / 2)), (this.y + (this.h / 2)), (this.z + (this.d / 2)) );
+				} else if( this.length >= 4 ){
+					return new Vector( (this.x + (this.w / 2)), (this.y + (this.h / 2)) );
+				} else if( this.length == 3 ){
+					return new Vector( (this.x / 2), (this.y / 2), (this.z / 2) );
+				} else if(  this.length == 2  ){
+					return new Vector( (this.x / 2), (this.y / 2) );
+				} else{
+					//error
+				}
+			},
+			set( vector ){
+				if( this.length >= 6 ){
+					this.x = (vector.x - (this.w / 2));
+					this.y = (vector.y - (this.h / 2));
+					this.z = (vector.z - (this.d / 2));
+				} else if( this.length >= 4 ){
+					this.x = (vector.x - (this.w / 2));
+					this.y = (vector.y - (this.h / 2));
+				} else{
+					//error
+				}
+			}
+		},
+		lowerBound: {
+			get(){ return Math.min( this.x, this.y ); },
+		},
+		upperBound: {
+			get(){ return Math.max( this.x, this.y ); },
+		},
+		lowest: { // Closest to -Inifinity
+			get(){ return Math.min( ...this.dim ); }
+		},
+		highest: { // Closest to +Inifinity
+			get(){ return Math.max( ...this.dim ); }
+		},
+		smallest: { //Closest to 0
+			get(){
+				var closest = this.x;
+				for( const i = 1; i < this.length; i++ ){
+					if( Math.abs( closest ) > Math.abs( this.dim[i] ) ){
+						closest = this.dim[i];
+					}
+				}
+				return closest;
+			}
+		},
+		largest: {
+			get(){
+				var closest = this.x;
+				for( const i = 1; i < this.length; i++ ){
+					if( Math.abs( closest ) < Math.abs( this.dim[i] ) ){
+						closest = this.dim[i];
+					}
+				}
+				return closest;
+			}
+		},
+		//alias
+		dimensions: {
+			get(){ return this.length; }
+		},
+		dims: {
+			get(){ return this.length; }
+		},
+		m: {
+			get(){ return this.magnitude; }
+		},
+		direction: {
+			get(){ return this.innerAngle; }
+		},
+		g: {
+			get(){ return this.y; },
+			set( value ){ this.y = value; }
+		},
+		b: {
+			get(){ return this.z; },
+			set( value ){ this.z = value; }
+		},
+		start: {
+			get(){ return this.x; },
+			set( value ){ this.x = value; }
+		},
+		end: {
+			get(){ return this.y; },
+			set( value ){ this.y = value; }
+		},
+		//other forms
+		array: {
+			get(){ return this.dim; }
+		},
+		rect: {
+			get(){
+				return { x: this.x, y: this.y, w: this.w, h: this.h };
+			},
+			set( value ){
+				this.x = value.x;
+				this.y = value.y;
+				this.w = value.w;
+				this.h = value.h;
+			}
+		},
+		prism: {
+			get(){
+				return { x: this.x, y: this.y, z: this.z, w: this.w, h: this.h, d: this.d };
+			},
+			set( value ){
+				this.x = value.x;
+				this.y = value.y;
+				this.z = value.z;
+				this.w = value.w;
+				this.h = value.h;
+				this.d = value.d;
+			}
+		},
+		xy: {
+			get(){
+				return { x: this.x, y: this.y };
+			},
+			set( value ){
+				this.x = value.x;
+				this.y = value.y;
+			}
+		},
+		xyz: {
+			get(){
+				return { x: this.x, y: this.y, z: this.z };
+			},
+			set( value ){
+				this.x = value.x;
+				this.y = value.y;
+				this.z = value.z;
+			}
+		},
+		rgb: {
+			get(){
+				return { r: this.x, g: this.y, b: this.z };
+			},
+			set( value ){
+				this.r = value.r;
+				this.g = value.g;
+				this.b = value.b;
+			}
+		},
+		rgba: {
+			get(){
+				return { r: this.x, g: this.y, b: this.z, a: this.t };
+			},
+			set( value ){
+				this.r = value.r;
+				this.g = value.g;
+				this.b = value.b;
+				this.a = value.a;
+			}
+		},
+		origin: {
+			get(){
+				if( this.length === 3 || this.length > 4 ){
+					return this.xyz;
+				} else{
+					return this.xy;
+				}
+			},
+			set( value ){
+				if( this.length === 3 || this.length > 4 ){
+					this.xyz = value;
+				} else{
+					this.xy = value;
+				}
+			}
+		},
+		offset: {
+			get(){
+				if( this.length === 4 ){
+					return { x: this.z, y: this.t };
+				} else{
+					return { x: this.w, y: this.h, d: this.d };
+				}
+			},
+			set( value ){
+				if( this.length === 4 ){
+					this.z = value.x;
+					this.t = value.y;
+				} else{
+					this.w = value.x;
+					this.h = value.y;
+					this.d = value.z;
+				}
+			}
+		},
+		line: {
+			get(){
+				return { start: this.origin, end: this.offset };
+			},
+			set( value ){
+				this.origin = value.start;
+				this.offset = value.end;
+			}
+		},
+		euclidian: {
+			get(){
+				return { magnitude: this.magnitude, direction: this.innerAngle }
+			},
+			set( value ){
+				var mag = value.m || value.magnitude || value.radius;
+				var dir = value.d || value.direction || value.angle;
+				this.x = (Math.cos(dir) * mag );
+				this.y = (Math.sin(dir) * mag );
+			}
+		},
+		sortedLowestFirst: {
+			get(){
+				return new Vector( this.toSorted( Vector.SORT_LOWEST_FIRST_FUNCTION ) );
+			}
+		},
+		sortedHighestFirst: {
+			get(){
+				return new Vector( this.toSorted( Vector.SORT_HIGHEST_FIRST_FUNCTION ) );
+			}
+		},
+		sortedSmallestFirst: {
+			get(){
+				return new Vector( this.toSorted( Vector.SORT_SMALLEST_FIRST_FUNCTION ) );
+			}
+		},
+		sortedLargestFirst: {
+			get(){
+				return new Vector( this.toSorted( Vector.SORT_LARGEST_FIRST_FUNCTION ) );
+			}
+		},
+		polarAngleNorthClockwise: {
+			get(){
+				return Math.atan2( this.x, this.y );
+			}
+		},
+		polarAngleEastAnti: {
+			get(){
+				return Math.atan2( this.y, this.x );
+			}
+		}
+	} );
+	if( Array.isArray( options ) === true ){
+		this.dim = options;
+	} else{
+		if( typeof(options) === 'number' ){
+			this.dim.push(options);
+			for( var i = 1; i < arguments.length; i++ ){
+				this.dim.push( arguments[i] );
+			}
+		} else{
+			/*if( typeof(options.x) === 'number' ){
+				this.dim[0] = options.x;
+			} else if( typeof(options.r) === 'number' ){
+				this.dim[0] = options.r;
+			}
+			if( typeof(options.y) === 'number' ){
+				this.dim[1] = options.y;
+			} else if( typeof(options.g) === 'number' ){
+				this.dim[1] = options.g;
+			}
+			if( typeof(options.z) === 'number' ){
+				this.dim[2] = options.z;
+			} else if( typeof(options.b) === 'number' ){
+				this.dim[2] = options.b;
+			} else if( typeof(options.w) === 'number' ){
+				this.dim[2] = options.w;
+			}
+			if( typeof(options.a) === 'number' ){
+				this.dim[3] = options.a;
+			} else if( typeof(options.h) === 'number' ){
+				this.dim[3] = options.h;
+			} else if( typeof(options.t) === 'number' ){
+				this.dim[3] = options.t;
+			} else if( ( typeof(options.m) ===  'number' || typeof(options.magnitude) === 'number' || typeof(options.radius) === 'number' ) && ( typeof(options.d) === 'number' || typeof(options.direction) === 'number' || typeof(options.angle) === 'number' ) ){
+				var mag = options.m || options.magnitude || options.radius;
+				var dir = options.d || options.direction || options.angle;
+				this.dim[0] = (Math.cos(dir) * mag );
+				this.dim[1] = (Math.sin(dir) * mag );
+			}*/
+			for( const key of Object.keys(options) ){
+				this[key] = options[key];
+			}
+		}
+	}
+	for( const key of Object.keys(this.dim) ){
+		if( typeof(this.dim[key]) === 'function' ) this[key] = this.dim[key].bind( this.dim );
+	}
+	this.toString = ( concise ) =>{
+		var string = '[';
+		if( concise !== true ){
+			string += ' ';
+		}
+		for( var i = 0; i < this.dim.length; i++ ){
+			string += this.dim[i];
+			if( i < ( this.dim.length - 1 ) ){
+				string += ',';
+			}
+			if( concise !== true ){
+				string += ' ';
+			}
+		}
+		string += ']';
+		return string;
+	};
+			
+	this.add = ( otherVector ) => {
+		var vector = otherVector;
+		if( !( otherVector instanceof Vector ) ){
+			vector = new Vector( otherVector );
+		}
+		var limit = Math.min( this.dim.length, vector.dim.length );
+		for( var i = 0; i < limit; i++ ){
+			this.dim[i] += vector.dim[i];
+		}
+	};
+	this.sub = ( otherVector ) => {
+		var vector = otherVector;
+		if( !( otherVector instanceof Vector ) ){
+			vector = new Vector( otherVector );
+		}
+		var limit = Math.min( this.dim.length, vector.dim.length );
+		for( var i = 0; i < limit; i++ ){
+			this.dim[i] -= vector.dim[i];
+		}
+	};
+	this.scale = ( scalar ) => {
+		for( var i = 0; i < this.dim.length; i++ ){
+			this.dim[i] *= scalar;
+		}
+	};
+	this.dot = ( vector ) => {
+		var ans = 0;
+		var limit = Math.min( this.dim.length, vector.dim.length );
+		for( var i = 0; i < limit; i++ ){
+			ans += (this.dim[i] * vector.dim[i]);
+		}
+		return ans;
+	}
+	this.closestTo = ( point ) => {
+		var closest = this.x;
+		var difference = Math.abs( closest - point );
+		for( const i = 1; i < this.length; i++ ){
+			if( Math.abs( this.dim[i] - point ) < difference ){
+				closest = this.dim[i];
+				difference = Math.abs( closest - point );
+			}
+		}
+		return closest;
+	};
+	this.sortComponentsLowestFirst = () => {
+		this.dim.sort( ( a, b ) => {
+			return a - b;
+		} );
+		return this;
+	}
+	this.sortComponentsHighestFirst = () => {
+		this.dim.sort( ( a, b ) => {
+			return b - a;
+		} );
+		return this;
+	}
+	this.sortComponentsSmallestFirst = () => {
+		this.dim.sort( ( a, b ) => {
+			return Math.abs(a) - Math.abs(b);
+		} );
+		return this;
+	}
+	this.sortComponentsLargestFirst = () => {
+		this.dim.sort( ( a, b ) => {
+			return Math.abs(b) - Math.abs(a);
+		} );
+		return this;
+	}
+	/*this.prototype.dotDiv = ( scalar ) => {
+		for( var i = 0; i < this.dim.length; i++ ){
+			this.dim[i] /= scalar;
+		}
+	};*/
+	return this;
+}
+Object.defineProperties( Vector, {
+	PI: {
+		value: 3.14159265358979323
+	},
+	ORIGIN_ARRAY_6D: {
+		value: [ 0, 0, 0, 0, 0, 0 ]
+	},
+	INDENTITY_ARRAY_6D:{
+		value: [ 1, 1, 1, 1, 1, 1 ]
+	},
+	ORIGIN_VECTOR_1D: {
+		value: new Vector( [ 0 ] )
+	},
+	IDENTITY_VECTOR_1D: {
+		value: new Vector( [ 1 ] )
+	},
+	ORIGIN_VECTOR_2D: {
+		value: new Vector( [ 0, 0 ] )
+	},
+	IDENTITY_VECTOR_2D: {
+		value: new Vector( [ 1, 1 ] )
+	},
+	ORIGIN_VECTOR_3D: {
+		value: new Vector( [ 0, 0, 0 ] )
+	},
+	IDENTITY_VECTOR_3D: {
+		value: new Vector( [ 1, 1, 1 ] )
+	},
+	ORIGIN_VECTOR_4D: {
+		value: new Vector( [ 0, 0, 0, 0 ] )
+	},
+	IDENTITY_VECTOR_4D: {
+		value: new Vector( [ 1, 1, 1, 1 ] )
+	},
+	ORIGIN_VECTOR_5D: {
+		value: new Vector( [ 0, 0, 0, 0, 0 ] )
+	},
+	IDENTITY_VECTOR_5D: {
+		value: new Vector( [ 1, 1, 1, 1, 1 ] )
+	},
+	ORIGIN_VECTOR_6D: {
+		value: new Vector( [ 0, 0, 0, 0, 0, 0 ] )
+	},
+	IDENTITY_VECTOR_6D: {
+		value: new Vector( [ 1, 1, 1, 1, 1, 1 ] )
+	},
+	SORT_LOWEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return a - b;
+		}
+	},
+	SORT_HIGHEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return b - a;
+		}
+	},
+	SORT_SMALLEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return Math.abs(a) - Math.abs(b);
+		}
+	},
+	SORT_LARGEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return Math.abs(b) - Math.abs(a);
+		}
+	}
+} );
+
+Vector.add = function( vecA, vecB ){
+	var arr = [];
+	const limit = Math.min( vecA.dim.length, vecB.dim.length );
+	for( var i = 0; i < limit; i++ ){
+		arr.push( vecA.dim[i] + vecB.dim[i] );
+	}
+	return new Vector( arr );
+}
+Vector.sub = function( vecA, vecB ){
+	var arr = [];
+	const limit = Math.min( vecA.dim.length, vecB.dim.length );
+	for( var i = 0; i < limit; i++ ){
+		arr.push( vecA.dim[i] - vecB.dim[i] );
+	}
+	return new Vector( arr );
+}
+Vector.dot  = function( vecA, vecB ){
+	var ans = 0;
+	const limit = Math.min( vecA.dim.length, vecB.dim.length );
+	for( var i = 0; i < limit; i++ ){
+		ans += (vecA.dim[i] * vecB.dim[i]);
+	}
+	return ans;
+}
+Vector.scale = function( vecA, scalar ){
+	var arr = [];
+	for( var i = 0; i < vecA.dim.length; i++ ){
+		arr.push( vecA.dim[i] * scalar );
+	}
+	return new Vector( arr );
+}
+Vector.cartesianAngle = function( vector ){
+	if( (vector.dim[0] != 0 && typeof(vector.dim[0]) === typeof(0)) && (vector.dim[1] != 0 && typeof(vector.dim[1]) === typeof(0)) ){	
+		if( vector.dim[1] > 0 ){
+			if( vector.dim[0] > 0 ){
+				return Math.atan( vector.dim[1] / vector.dim[0] );
+			} else{
+				return Math.atan( -vector.dim[0] / vector.dim[1] ) + (Vector.PI / 2);
+			}
+		} else{
+			if( vector.dim[0] > 0 ){
+				return Math.atan( vector.dim[0] / -vector.dim[1] ) + (1.5 * Vector.PI);
+			} else{
+				return Math.atan( -vector.dim[1] / -vector.dim[0] ) + Vector.PI;
+			}
+		}
+	}
+}
+Vector.angleBetween = function( vecA, vecB ){
+	return Math.acos( Vector.dot( vecA, vecB ) / ( vecA.magnitude * vecB.magnitude ) );
+}
+Vector.normal = function( vecA, vecB ){
+	var angle_difference = vecB.angle - vecA.angle;
+	if( (angle_difference % (2 * Vector.PI)) < Vector.PI ){
+		return 1;
+	} else{
+		return -1;
+	}
+}
+Vector.cross = function( vecA, vecB ){
+	console.log(`${vecA} ${vecB}`);
+	var normal = Vector.normal( vecA, vecB );
+	var angle = Vector.angleBetween( vecA, vecB );
+	console.log( normal, angle );
+	return new Vector( [ 0, 0, ( vecA.magnitude * vecB.magnitude * Math.sin( angle ) * normal ) ] );
+};
+Vector.slice = function( vector, start, end ){
+	return new Vector( vector.dim.slice( start, end ) );
+};
+Vector.reduce = function( vector, dimensions ){
+	return new Vector( vector.dim.slice( 0, dimensions ) );
+};
+Vector.pythagoreanDistance = function( vecA, vecB ){
+	const x = vecB.x - vecA.x;
+	const y = vecB.y - vecA.y;
+	return Math.sqrt( x**2 + y**2 ); //Pythagorean identity
+}
+
+
+async function main(){
+	var vecArr = Vector( [1, 2] );
+	var vecRect = Vector( { x: 3, y: 4, w: 5, h: 6 } );
+	var vecRGBA = Vector( { r: 7, g: 8, b: 9, a: 10 } );
+	var vecArg = Vector( 11, 12, 13, 14 );
+	console.log( vecArr.x, vecRect.g, vecRGBA.z, vecArg.t, vecArg.dimensions);
+	vecArr.dim[2] = 15;
+	vecRect.r = 16;
+	vecRGBA.w = 17;
+	console.log( `vecArr: %s vecRect: ${vecRect} vecRGBA: ${vecRGBA.toString( true )} vecArg:`, vecArr, vecArg );
+	vecArr.add( vecRect );
+	vecRect.sub( vecRGBA );
+	vecRGBA.scale( 4 );
+	console.log( `${vecArr} ${vecRect} ${vecRGBA} ${vecArg}` );
+	console.log( vecArr.magnitude, vecRect.innerAngle, vecRGBA.angle, vecArg.euclidian );
+	console.log( Vector.cross( Vector([vecArr.x, vecArr.y]), Vector([vecRGBA.x, vecRGBA.y]) ) );
+
+	//Pythagorean Thereom
+	var vecA = new Vector( [ 3, 5 ] );
+	var vecB = new Vector( [ 8, 4 ] );
+	var res1 = Vector.pythagoreanDistance( vecA, vecB );
+	var res2 = Vector.sub( vecB, vecA ).radius;
+	console.log( '%d %d', res1, res2 );
+
+	//Sorting tests
+	var vecSort = Vector( [ 1, 2, -3, 40, -50, 0, Number.NEGATIVE_INFINITY, Vector.PI, Number.EPSILON, Number.POSITIVE_INFINITY, 60, Number.MAX_VALUE, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, Number.NAN ] );
+	console.log( `Unsorted: ${vecSort}\nLowestFirst: ${vecSort.sortComponentsLowestFirst()}\nHighestFirst: ${vecSort.sortComponentsHighestFirst()}\nSmallestFirst: ${vecSort.sortComponentsSmallestFirst()}\nLargestFirst: ${vecSort.sortComponentsLargestFirst()}` );
+}
+
+main();

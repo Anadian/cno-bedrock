@@ -250,13 +250,14 @@ TestMatrix.isTestMatrix = function( input_object = null, log_function = Noop.ret
 #### Parametres
 | name | type | description |
 | --- | --- | --- |
-| input_options | object | Run-time options. \[default: `null`\] |
+| name_or_input_options | object\|string | A string representing the name of the function given in the second argument or an options object. \[default: `null`\] |
+| func | function | Only used if the first argument is a string.|
 
 ##### `options` Properties
 | name | type | default | description |
 | --- | --- | --- | --- |
 | name | string | '' | The name by which the new function will be addressed in the TestMatrix. |
-| func | function | `Noop.returnNull` | The actual function to add to the TestMAtrix. |
+| func | function | `Noop.returnNull` | The actual function to add to the TestMatrix. |
 
 #### Returns
 | type | description |
@@ -271,6 +272,7 @@ TestMatrix.isTestMatrix = function( input_object = null, log_function = Noop.ret
 #### History
 | version | change |
 | --- | --- |
+| 0.1.1 | Added multiple-argument mode. |
 | 0.0.1 | WIP |
 */
 TestMatrix.prototype.addFunction = function( input_options = null ){
@@ -282,16 +284,35 @@ TestMatrix.prototype.addFunction = function( input_options = null ){
 	var arguments_array = Array.from(arguments);
 	var _return = null;
 	var return_error = null;
+	var options = {};
 	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${arguments_array}`});
 	// Parametre checks
-	if( typeof(input_options) !== 'object' ){
-		return_error = new TypeError('Param "input_options" is not of type object.');
-		return_error.code = 'ERR_INVALID_ARG_TYPE';
-		throw return_error;
+	if( arguments.length === 2 ){
+		AssertNS.assertStrictlyNotEqual( arguments[0], '' );
+		if( typeof(arguments[1]) !== 'function' ){
+			return_error = new TypeError('When specifying multiple arguments, the second argument must be a function.');
+			return_error.code = 'ERR_INVALID_ARG_TYPE';
+			throw return_error;
+		}
+		// Options
+		options = deriveOptions.call( this, { name: arguments[0], func: arguments[1] }, DEFAULT_OPTIONS );
+	} else if( arguments.length === 1 ){
+		if( typeof(input_options) !== 'object' ){
+			return_error = new TypeError('Param "input_options" is not of type object.');
+			return_error.code = 'ERR_INVALID_ARG_TYPE';
+			throw return_error;
+		}
+		// Options
+		options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
+	} else{
+		if( arguments.length > 2 ){
+			return_error = new Error( 'Too many arguments.' );
+			throw return_error;
+		} else{
+			return_error = new Error( 'Not enough arguments.' );
+			throw return_error;
+		}
 	}
-
-	// Options
-	var options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
 
 	if( options.noop !== true ){
 		// Function

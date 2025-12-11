@@ -115,7 +115,7 @@ export function assertNonstrictNotEqual( actual, expected ){
 } // assertNonstrictNotEqual
 /**
 ### assertIsEmpty
-> Throws if `actual` is not empty.
+> Throws if `actual` is not empty via [`_.isEmpty`](https://lodash.com/docs/4.17.21#isEmpty).
 
 #### Parametres
 | name | type | description |
@@ -130,12 +130,13 @@ export function assertNonstrictNotEqual( actual, expected ){
 #### History
 | version | change |
 | --- | --- |
+| 0.1.1 | Uses lodash's `isEmpty` function. |
 | 0.0.3 | WIP |
 */
 export function assertIsEmpty( actual ){
 	var return_error = null;
-	if( actual.length !== 0 ){
-		return_error = new AssertNS.AssertionError( { message: `'actual' (${actual}) has a non-zero length.`, actual: actual, operator: 'IsEmpty' } );
+	if( _.isEmpty( actual ) !== true ){
+		return_error = new AssertNS.AssertionError( { message: `'actual' (${actual}) is not empty.`, actual: actual, operator: 'IsEmpty' } );
 		return_error.code += '_ISEMPTY';
 		throw return_error;
 	}
