@@ -32,90 +32,66 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	//## Internal
 	import Vector from './cno-vector.js';
 	import { removeFromArrayAt } from './cno-utility.js';
+	import { assertInstanceof } from './cno-assert.js';
+	import { returnNull } from './cno-noop.js';
 	//## Standard
 	//## External
-	import { clamp, inRange, eq, gte, gt, lte, lt } from 'lodash';
+	//import { _.clamp, _.inRange, eq, gte, gt, lte, lt } from 'lodash';
+	import _ from 'lodash';
 	import * as MathJS from 'mathjs';
 
 //# Constants
 const FILENAME = 'cno-math.js';
-//## Errors
 
-//# Global Variables
-/**## Functions*/
-
+const PI = 3.14159265358979323;
+const SQRT3 = Math.sqrt( 3 );
 const CONSTANTS = {};
 Object.defineProperties( CONSTANTS, {
 	PI: {
-		value: 3.14159265358979323,
+		value: PI,
 		enumerable: true
 	},
 	HALF_PI: {
-		value: this.PI / 2,
+		value: PI / 2,
 		enumerable: true
 	},
 	SQRT3: {
-		value: Math.sqrt( 3 ),
+		value: SQRT3,
 		enumerable: true
 	},
 	SQRT1_3: {
-		value: this.SQRT3 / 3,
+		value: SQRT3 / 3,
 		enumerable: true
 	},
 	DEG_TO_RAD: {
-		value: this.PI / 180,
+		value: PI / 180,
 		enumerable: true
 	},
 	RAD_TO_DEG: {
-		value: 180 / this.PI,
+		value: 180 / PI,
 		enumerable: true
 	}
 } );
-function bitRotateLeft( bitsize, x, places ){
-	return ( x << places | x >> ( bitsize - places ) );
-}
-function bitRotateRight( bitsize, x, places ){
-	return ( x >> places | x << ( bitsize - places ) );
-}
-//function Clamp( input, min, max ){
-//	return Math.min( Math.max( input, min ), max );
-//} // use _.clamp
-function overflow( input, min, max ){
-	var _return = 0.0f;
-	var range = ( max - min );
-	if( input < min ){
-		_return = ( max - ( ( min - input ) % range ) );
-	} else if( input > max ){
-		_return = ( min + ( ( input - max ) % range ) );
-	} else{
-		_return = input;
-	}
-	return _return;
-}
-// InRange: use _.inRange
-function normalisePolarAngle( angle_deg ){
-	return overflow( angle_deg, 0, 360 );
-}
 const COMPARISON_PRIMITIVES = {};
 Object.defineProperties( COMPARISON_PRIMITIVES, {
 	equal: {
-		value: eq,
+		value: _.eq,
 		enumerable: true
 	},
 	greaterOrEqual: {
-		value: gte,
+		value: _.gte,
 		enumerable: true
 	},
 	greater: {
-		value: gt,
+		value: _.gt,
 		enumerable: true
 	},
 	lesserOrEqual: {
-		value: lte,
+		value: _.lte,
 		enumerable: true
 	},
 	lesser: {
-		value: lt,
+		value: _.lt,
 		enumerable: true
 	}
 } );
@@ -134,6 +110,41 @@ Object.defineProperties( BOUND_TYPE, {
 		enumerable: true
 	}
 } );
+//## Errors
+
+//# Global Variables
+/**## Functions*/
+
+function bitRotateLeft( bitsize, x, places ){
+	const bitmask = 2**bitsize - 1; // Needed for javascript because all numbers are 64-bit.
+	return ( ( x << places | x >> ( bitsize - places ) ) & bitmask );
+}
+function bitRotateRight( bitsize, x, places ){
+	const bitmask = 2**bitsize - 1; // Needed for javascript because all numbers are 64-bit.
+	return ( ( x >> places | x << ( bitsize - places ) ) & bitmask );
+}
+function clamp( input, min, max ){
+	return _.clamp( input, min, max );
+} // use _.clamp
+function overflow( input, min, max ){
+	var _return = 0.0;
+	const range = ( max - min );
+	if( input < min ){
+		_return = ( max - ( ( min - input ) % range ) );
+	} else if( input > max ){
+		_return = ( min + ( ( input - max ) % range ) );
+	} else{
+		_return = input;
+	}
+	return _return;
+}
+function inRange( input, min, max ){
+	return _.inRange( input, min, max );
+} // use _.inRange
+// InRange: use _._.inRange
+function normalisePolarAngle( angle_deg ){
+	return overflow( angle_deg, 0, 360 );
+}
 function Bound( min, max, mode = BOUND_TYPE.NORMAL ){
 	if( !new.target ){
 		return new Bound( min, max, mode );
@@ -154,14 +165,20 @@ function Bound( min, max, mode = BOUND_TYPE.NORMAL ){
 			writable: true,
 			enumerable: true
 		},
+		higher: {
+			get(){
+				return this.upper;
+			},
+			enumerable: false
+		},
 		size: {
 			get(){
 				return this.upper - this.lower;
-			}
+			},
 			enumerable: true
 		},
 		inNormal: {
-			value: ( x ) => { return inRange( x, this.lower, this.higher ); },
+			value: ( x ) => { return inRange( x, this.lower, this.upper ); },
 			enumerable: false
 		},
 		inInclusive: {
@@ -180,6 +197,7 @@ function Bound( min, max, mode = BOUND_TYPE.NORMAL ){
 					case BOUND_TYPE.EXCLUSIVE: _return = this.inExclusive( x ); break;
 					default: _return = this.inNormal( x ); break;
 				}
+				return _return;
 			},
 			enumerable: false
 		},
@@ -204,14 +222,14 @@ function Bound( min, max, mode = BOUND_TYPE.NORMAL ){
 		},
 		min: {
 			value: ( x ) => {
-				if( lesserOrEqual( x, this.upper ) ) return x;
+				if( COMPARISON_PRIMITIVES.lesserOrEqual( x, this.upper ) ) return x;
 				else return this.upper;
 			},
 			enumerable: false
 		},
 		max: {
 			value: ( x ) => {
-				if( greaterOrEqual( x, this.lower ) ) return x;
+				if( COMPARISON_PRIMITIVES.greaterOrEqual( x, this.lower ) ) return x;
 				else return this.lower;
 			},
 			enumerable: false
@@ -224,8 +242,8 @@ function Bound( min, max, mode = BOUND_TYPE.NORMAL ){
 		},
 		merge: {
 			value: ( bound ) => {
-				this.lower = this.min( bound.lower );
-				this.upper = this.max( bound.upper );
+				this.lower = Math.min( this.lower, bound.lower );
+				this.upper = Math.max( this.upper, bound.upper );
 			},
 			enumerable: false
 		},
@@ -238,11 +256,25 @@ function Bound( min, max, mode = BOUND_TYPE.NORMAL ){
 	} );
 	return this;
 } // Bound
+Bound.assertBound = function( bound ){
+	assertInstanceof( bound, Bound );
+}
+Bound.isBound = function( bound, log_function = returnNull ){
+	var _return = false;
+	try{
+		Bound.assertBound( bound );
+		_return = true;
+	} catch( error ){
+		log_function( error );
+		_return = false;
+	}
+	return _return;
+}
 Object.defineProperties( Bound, {
 	sortLowestFirst: {
 		value: function( bound_a, bound_b ){
 			return bound_a.lower - bound_b.lower;
-		}
+		},
 		writable: false,
 		enumerable: true
 	},
@@ -252,7 +284,7 @@ Object.defineProperties( Bound, {
 		enumerable: true
 	}
 } );
-Bound.sortLowerFirst = function BoundList(){
+function BoundList(){
 	if( !new.target ){
 		return new BoundList();
 	}
@@ -282,7 +314,7 @@ Bound.sortLowerFirst = function BoundList(){
 		},
 		sortLowestFirst: {
 			value: () => {
-				this.boundsArray.sort( Bound.sortLowerFirst );
+				this.boundsArray.sort( Bound.sortLowestFirst );
 			},
 			enumerable: false
 		},
@@ -323,7 +355,7 @@ Bound.sortLowerFirst = function BoundList(){
 						i = this.bounds;
 					}
 				}
-				if( merged == false ){
+				if( merged === false ){
 					this.boundsArray.push( new_bound );
 					this.reduce();
 				}
@@ -386,4 +418,7 @@ Object.defineProperties( NAMESPACE, {
 	}
 } );
 
-export { NAMESPACE as default, ...MathJS, ...CONSTANTS, ...COMPARISON_PRIMITIVES, Vector, bitRotateLeft, bitRotateRight, clamp, inRange, overflow, normalisePolarAngle, Bound, BoundList };
+export { NAMESPACE as default, /*...MathJS, ...CONSTANTS, ...COMPARISON_PRIMITIVES,*/ Vector, bitRotateLeft, bitRotateRight, clamp, inRange, overflow, normalisePolarAngle, Bound, BoundList };
+
+// cno-math.js EOF
+
