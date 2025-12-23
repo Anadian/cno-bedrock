@@ -32,6 +32,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	//## Internal
 	import Vector from './cno-vector.js';
 	import TestNS from './cno-test-matrix.js';
+	import AssertNS from './cno-assert.js';
 	//## Standard
 	//## External
 //# Constants
@@ -67,6 +68,38 @@ TestNS.test( 'original', function( t ){
 	//Sorting tests
 	var vecSort = Vector( [ 1, 2, -3, 40, -50, 0, Number.NEGATIVE_INFINITY, Vector.PI, Number.EPSILON, Number.POSITIVE_INFINITY, 60, Number.MAX_VALUE, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, Number.NAN ] );
 	console.log( `Unsorted: ${vecSort}\nLowestFirst: ${vecSort.sortComponentsLowestFirst()}\nHighestFirst: ${vecSort.sortComponentsHighestFirst()}\nSmallestFirst: ${vecSort.sortComponentsSmallestFirst()}\nLargestFirst: ${vecSort.sortComponentsLargestFirst()}` );
+} );
+TestNS.test( 'new', async function( t ){
+	var tm = new TestMatrix( { testContext: t } );
+	var vec6d = new Vector( 1, 2, 3, 4, 5, 6 );
+	AssertNS.deepStrictEqual( vec6d.length, 6 );
+	AssertNS.deepStrictEqual( vec6d.x, 1 );
+	AssertNS.deepStrictEqual( vec6d.y, 2 );
+	AssertNS.deepStrictEqual( vec6d.z, 3 );
+	AssertNS.deepStrictEqual( vec6d.t, 4 );
+	AssertNS.deepStrictEqual( vec6d.w, 4 );
+	AssertNS.deepStrictEqual( vec6d.h, 5 );
+	AssertNS.deepStrictEqual( vec6d.d, 6 );
+	AssertNS.deepStrictEqual( vec6d.array2d, [ 1, 2 ] );
+	AssertNS.deepStrictEqual( vec6d.array3d, [ 1, 2, 3 ] );
+	AssertNS.deepStrictEqual( vec6d.array4d, [ 1, 2, 3, 4 ] );
+	AssertNS.deepStrictEqual( vec6d.vec2d.toString(), '[ 1, 2 ]' );
+	AssertNS.deepStrictEqual( vec6d.vec3d.toString( true ), '[1,2,3]' );
+	AssertNS.deepStrictEqual( vec6d.vec4d.toString(), '[ 1, 2, 3, 4 ]' );
+	vec6d.add( vec6d );
+	AssertNS.deepStrictEqual( vec6d.vec6d.a, 8 );
+	vec6d.w = 9;
+	AssertNS.deepStrictEqual( vec6d.vec6d.w, 9 );
+	AssertNS.deepStrictEqual( vec6d.vec6d.h, 1 );0
+	vec6d.h = 11;
+	AssertNS.deepStrictEqual( vec6d.vec6d.h, 1 );1
+	AssertNS.deepStrictEqual( vec6d.vec6d.d, 1 );2
+	vec6d.d = 13;
+	AssertNS.deepStrictEqual( vec6d.vec6d.d, 1 );3
+	AssertNS.deepStrictEqual( vec6d.radius, ((vec6d.x**2) + (vec6d.y**2))**(1/2) );
+	vec6d.radius = 4;
+	AssertNS.deepStrictEqual( vec6d.vec6d.x, 2 );
+	vec6d.scale( vec6d.y ); // *= 4
 } );
 
 // cno-vector.test.js EOF

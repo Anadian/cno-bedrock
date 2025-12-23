@@ -205,6 +205,11 @@ export default function Vector( options ){
 		radius: {
 			get(){
 				return ((this.x**2) + (this.y**2))**(1/2);
+			},
+			set( value ){
+				var radius = this.radius;
+				this.x /= radius;
+				this.y /= radius; 
 			}
 		},
 		magnitude: {
@@ -214,6 +219,9 @@ export default function Vector( options ){
 					ans = ((ans**2) + (this.dim[i]**2))**(1/2);
 				}
 				return ans;
+			},
+			set( value ){
+				this.scale( value / this.magnitude );
 			}
 		},
 		innerAngle: {
@@ -228,33 +236,37 @@ export default function Vector( options ){
 		},
 		area: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length >= 4 ){
-					return (this.z * this.t);
+					_return = (this.z * this.t);
 				} else{
-					return (this.x * this.y);
+					_return = (this.x * this.y);
 				}
+				return _return;
 			}
 		},
 		volume: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length >=6 ){
-					return (this.w * this.h * this.d);
+					_return = (this.w * this.h * this.d);
 				}
+				return _return;
 			}
 		},
 		centre: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length >= 6 ){
-					return new Vector( (this.x + (this.w / 2)), (this.y + (this.h / 2)), (this.z + (this.d / 2)) );
+					_return = new Vector( (this.x + (this.w / 2)), (this.y + (this.h / 2)), (this.z + (this.d / 2)) );
 				} else if( this.length >= 4 ){
-					return new Vector( (this.x + (this.w / 2)), (this.y + (this.h / 2)) );
+					_return = new Vector( (this.x + (this.w / 2)), (this.y + (this.h / 2)) );
 				} else if( this.length == 3 ){
-					return new Vector( (this.x / 2), (this.y / 2), (this.z / 2) );
+					_return = new Vector( (this.x / 2), (this.y / 2), (this.z / 2) );
 				} else if(  this.length == 2  ){
-					return new Vector( (this.x / 2), (this.y / 2) );
-				} else{
-					//error
+					_return = new Vector( (this.x / 2), (this.y / 2) );
 				}
+				return _return;
 			},
 			set( vector ){
 				if( this.length >= 6 ){
@@ -402,11 +414,13 @@ export default function Vector( options ){
 		},
 		origin: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length === 3 || this.length > 4 ){
-					return this.xyz;
+					_return = this.xyz;
 				} else{
-					return this.xy;
+					_return = this.xy;
 				}
+				return _return;
 			},
 			set( value ){
 				if( this.length === 3 || this.length > 4 ){
@@ -418,11 +432,13 @@ export default function Vector( options ){
 		},
 		offset: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length === 4 ){
-					return { x: this.z, y: this.t };
+					_return = { x: this.z, y: this.t };
 				} else{
-					return { x: this.w, y: this.h, d: this.d };
+					_return = { x: this.w, y: this.h, d: this.d };
 				}
+				return _return;
 			},
 			set( value ){
 				if( this.length === 4 ){
@@ -475,12 +491,12 @@ export default function Vector( options ){
 				return new Vector( this.toSorted( Vector.SORT_LARGEST_FIRST_FUNCTION ) );
 			}
 		},
-		polarAngleNorthClockwise: {
+		angleNorthClockwise: {
 			get(){
 				return Math.atan2( this.x, this.y );
 			}
 		},
-		polarAngleEastAnti: {
+		angleEastAnti: {
 			get(){
 				return Math.atan2( this.y, this.x );
 			}
@@ -530,7 +546,7 @@ export default function Vector( options ){
 		}
 	}
 	for( const key of Object.keys(this.dim) ){
-		if( typeof(this.dim[key]) === 'function' ) this[key] = this.dim[key].bind( this.dim );
+		if( typeof(this.dim[key]) === 'function' ) this[key] = this.dim[key].bind( this.dim ); //Inherit arraymethods onto Vector
 	}
 	this.toString = ( concise ) =>{
 		var string = '[';
@@ -582,7 +598,7 @@ export default function Vector( options ){
 			ans += (this.dim[i] * vector.dim[i]);
 		}
 		return ans;
-	}
+	};
 	this.closestTo = ( point ) => {
 		var closest = this.x;
 		var difference = Math.abs( closest - point );
@@ -625,9 +641,103 @@ export default function Vector( options ){
 	};*/
 	return this;
 }
+const COMPASS_ENUM = {};
+Object.defineProperties( COMPASS_ENUM, {
+	NORTHWEST: {
+		value: -3,
+		enumerable: true
+	},
+	NORTH: {
+		value: -2,
+		enumerable: true
+	},
+	Y_POSITIVE: {
+		value: COMPASS_ENUM.NORTH,
+		enumerable: true
+	},
+	NORTHEAST: {
+		value: -1,
+		enumerable: true
+	},
+	EAST: {
+		value: 0,
+		enumerable: true
+	},
+	X_POSITIVE: {
+		value: COMPASS_ENUM.EAST,
+		enumerable: true
+	},
+	SOUTHEAST: {
+		value: 1,
+		enumerable: true
+	},
+	SOUTH: {
+		value: 2,
+		enumerable: true
+	},
+	Y_NEGATIVE: {
+		value: COMPASS_ENUM.SOUTH,
+		enumerable: true
+	},
+	SOUTHWEST: {
+		value: 3,
+		enumerable: true
+	},
+	WEST: {
+		value: 4,
+		enumerable: true
+	},
+	X_NEGATIVE: {
+		value: COMPASS_ENUM.WEST,
+		enumerable: true
+	}
+} );
+const COMPASS_UNIT_VECTORS = {};
+Object.defineProperties( COMPASS_UNIT_VECTORS, {
+	NORTHWEST: {
+		value: new Vector( -1, 1 ).radius = 1,
+		enumerable: true
+	},
+	NORTH: {
+		value: new Vector( 0, 1 ).radius = 1,
+		enumerable: true
+	},
+	NORTHEAST: {
+		value: new Vector( 1, 1 ).radius = 1,
+		enumerable: true
+	},
+	EAST: {
+		value: new Vector( 1, 0 ).radius = 1,
+		enumerable: true
+	},
+	SOUTHEAST: {
+		value: new Vector( 1, -1 ).radius = 1,
+		enumerable: true
+	},
+	SOUTH: {
+		value: new Vector( 0, -1 ).radius = 1,
+		enumerable: true
+	},
+	SOUTHWEST: {
+		value: new Vector( -1, -1 ).radius = 1,
+		enumerable: true
+	},
+	WEST: {
+		value: new Vector( -1, 0 ).radius = 1,
+		enumerable: true
+	}
+} );
 Object.defineProperties( Vector, {
 	PI: {
 		value: 3.14159265358979323
+	},
+	COMPASS_ENUM: {
+		value: COMPASS_ENUM,
+		enumerable: true
+	},
+	COMPASS_UNIT_VECTORS: {
+		value: COMPASS_UNIT_VECTORS,
+		enumerable: true
 	},
 	ORIGIN_ARRAY_6D: {
 		value: [ 0, 0, 0, 0, 0, 0 ]
@@ -725,38 +835,54 @@ Vector.scale = function( vecA, scalar ){
 	return new Vector( arr );
 }
 Vector.cartesianAngle = function( vector ){
+	var _return = Number.NaN;
 	if( (vector.dim[0] != 0 && typeof(vector.dim[0]) === typeof(0)) && (vector.dim[1] != 0 && typeof(vector.dim[1]) === typeof(0)) ){	
 		if( vector.dim[1] > 0 ){
 			if( vector.dim[0] > 0 ){
-				return Math.atan( vector.dim[1] / vector.dim[0] );
+				_return = Math.atan( vector.dim[1] / vector.dim[0] );
 			} else{
-				return Math.atan( -vector.dim[0] / vector.dim[1] ) + (Vector.PI / 2);
+				_return = Math.atan( -vector.dim[0] / vector.dim[1] ) + (Vector.PI / 2);
 			}
 		} else{
 			if( vector.dim[0] > 0 ){
-				return Math.atan( vector.dim[0] / -vector.dim[1] ) + (1.5 * Vector.PI);
+				_return = Math.atan( vector.dim[0] / -vector.dim[1] ) + (1.5 * Vector.PI);
 			} else{
-				return Math.atan( -vector.dim[1] / -vector.dim[0] ) + Vector.PI;
+				_return = Math.atan( -vector.dim[1] / -vector.dim[0] ) + Vector.PI;
 			}
 		}
 	}
+	return _return;
 }
+/*function angleNCW( x, y ){
+	return Math.atan2( x, y );
+}
+function angleEAC( x, y ){
+	return Math.atan2( y, x );
+}
+function angleFromXY( x, y, origin_line = COMPASS_ENUM.EAST, unsigned = false, clockwise = false, degrees = false ){
+	if( origin_line === COMPASS_ENUM.EAST ){
+		_return = Math.atan2( y, x );
+	}
+	if( clockwise === true ) _return *= -1;
+	if( degrees === true ) _return *= 180 / PI;
 Vector.angleBetween = function( vecA, vecB ){
 	return Math.acos( Vector.dot( vecA, vecB ) / ( vecA.magnitude * vecB.magnitude ) );
-}
+}*/
 Vector.normal = function( vecA, vecB ){
+	var _return = Number.NaN;
 	var angle_difference = vecB.angle - vecA.angle;
 	if( (angle_difference % (2 * Vector.PI)) < Vector.PI ){
-		return 1;
+		_return = 1;
 	} else{
-		return -1;
+		_return = -1;
 	}
+	return _return;
 }
 Vector.cross = function( vecA, vecB ){
-	console.log(`${vecA} ${vecB}`);
+	//console.log(`${vecA} ${vecB}`);
 	var normal = Vector.normal( vecA, vecB );
 	var angle = Vector.angleBetween( vecA, vecB );
-	console.log( normal, angle );
+	//console.log( normal, angle );
 	return new Vector( [ 0, 0, ( vecA.magnitude * vecB.magnitude * Math.sin( angle ) * normal ) ] );
 };
 Vector.slice = function( vector, start, end ){
@@ -770,34 +896,3 @@ Vector.pythagoreanDistance = function( vecA, vecB ){
 	const y = vecB.y - vecA.y;
 	return Math.sqrt( x**2 + y**2 ); //Pythagorean identity
 }
-
-//async function main(){
-//	var vecArr = Vector( [1, 2] );
-//	var vecRect = Vector( { x: 3, y: 4, w: 5, h: 6 } );
-//	var vecRGBA = Vector( { r: 7, g: 8, b: 9, a: 10 } );
-//	var vecArg = Vector( 11, 12, 13, 14 );
-//	console.log( vecArr.x, vecRect.g, vecRGBA.z, vecArg.t, vecArg.dimensions);
-//	vecArr.dim[2] = 15;
-//	vecRect.r = 16;
-//	vecRGBA.w = 17;
-//	console.log( `vecArr: %s vecRect: ${vecRect} vecRGBA: ${vecRGBA.toString( true )} vecArg:`, vecArr, vecArg );
-//	vecArr.add( vecRect );
-//	vecRect.sub( vecRGBA );
-//	vecRGBA.scale( 4 );
-//	console.log( `${vecArr} ${vecRect} ${vecRGBA} ${vecArg}` );
-//	console.log( vecArr.magnitude, vecRect.innerAngle, vecRGBA.angle, vecArg.euclidian );
-//	console.log( Vector.cross( Vector([vecArr.x, vecArr.y]), Vector([vecRGBA.x, vecRGBA.y]) ) );
-//
-//	//Pythagorean Thereom
-//	var vecA = new Vector( [ 3, 5 ] );
-//	var vecB = new Vector( [ 8, 4 ] );
-//	var res1 = Vector.pythagoreanDistance( vecA, vecB );
-//	var res2 = Vector.sub( vecB, vecA ).radius;
-//	console.log( '%d %d', res1, res2 );
-//
-//	//Sorting tests
-//	var vecSort = Vector( [ 1, 2, -3, 40, -50, 0, Number.NEGATIVE_INFINITY, Vector.PI, Number.EPSILON, Number.POSITIVE_INFINITY, 60, Number.MAX_VALUE, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, Number.NAN ] );
-//	console.log( `Unsorted: ${vecSort}\nLowestFirst: ${vecSort.sortComponentsLowestFirst()}\nHighestFirst: ${vecSort.sortComponentsHighestFirst()}\nSmallestFirst: ${vecSort.sortComponentsSmallestFirst()}\nLargestFirst: ${vecSort.sortComponentsLargestFirst()}` );
-//}
-//
-//main();
