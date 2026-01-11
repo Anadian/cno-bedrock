@@ -30,6 +30,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
+	import CONSTANTS from './cno-constants.js';
 	import Vector from './cno-vector.js';
 	import { removeFromArrayAt } from './cno-utility.js';
 	import { assertInstanceof } from './cno-assert.js';
@@ -43,35 +44,6 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Constants
 const FILENAME = 'cno-math.js';
 
-const PI = 3.14159265358979323;
-const SQRT3 = Math.sqrt( 3 );
-const CONSTANTS = {};
-Object.defineProperties( CONSTANTS, {
-	PI: {
-		value: PI,
-		enumerable: true
-	},
-	HALF_PI: {
-		value: PI / 2,
-		enumerable: true
-	},
-	SQRT3: {
-		value: SQRT3,
-		enumerable: true
-	},
-	SQRT1_3: {
-		value: SQRT3 / 3,
-		enumerable: true
-	},
-	DEG_TO_RAD: {
-		value: PI / 180,
-		enumerable: true
-	},
-	RAD_TO_DEG: {
-		value: 180 / PI,
-		enumerable: true
-	}
-} );
 const COMPARISON_PRIMITIVES = {};
 Object.defineProperties( COMPARISON_PRIMITIVES, {
 	equal: {
@@ -418,6 +390,17 @@ Object.defineProperties( NAMESPACE, {
 	}
 } );
 
+/*for( const key of Object.keys( MathJS ) ){
+	export { MathJS[key] as key };
+}
+for( const key of Object.keys( CONSTANTS ) ){
+	export { CONSTANS[key] as key };
+}
+for( const key of Object.keys( COMPARISON_PRIMITIVES ) ){
+	export { COMPARISON_PRIMITIVES[key] as key };
+}*/
+export * from 'mathjs';
+export * from './cno-constants.js';
 export { NAMESPACE as default, /*...MathJS, ...CONSTANTS, ...COMPARISON_PRIMITIVES,*/ Vector, bitRotateLeft, bitRotateRight, clamp, inRange, overflow, normalisePolarAngle, Bound, BoundList };
 
 // cno-math.js EOF

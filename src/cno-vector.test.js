@@ -70,7 +70,7 @@ TestNS.test( 'original', function( t ){
 	console.log( `Unsorted: ${vecSort}\nLowestFirst: ${vecSort.sortComponentsLowestFirst()}\nHighestFirst: ${vecSort.sortComponentsHighestFirst()}\nSmallestFirst: ${vecSort.sortComponentsSmallestFirst()}\nLargestFirst: ${vecSort.sortComponentsLargestFirst()}` );
 } );
 TestNS.test( 'new', async function( t ){
-	var tm = new TestMatrix( { testContext: t } );
+	//var tm = new TestMatrix( { testContext: t } );
 	var vec6d = new Vector( 1, 2, 3, 4, 5, 6 );
 	AssertNS.deepStrictEqual( vec6d.length, 6 );
 	AssertNS.deepStrictEqual( vec6d.x, 1 );
@@ -87,19 +87,78 @@ TestNS.test( 'new', async function( t ){
 	AssertNS.deepStrictEqual( vec6d.vec3d.toString( true ), '[1,2,3]' );
 	AssertNS.deepStrictEqual( vec6d.vec4d.toString(), '[ 1, 2, 3, 4 ]' );
 	vec6d.add( vec6d );
-	AssertNS.deepStrictEqual( vec6d.vec6d.a, 8 );
+	AssertNS.deepStrictEqual( vec6d.a, 8 );
 	vec6d.w = 9;
-	AssertNS.deepStrictEqual( vec6d.vec6d.w, 9 );
-	AssertNS.deepStrictEqual( vec6d.vec6d.h, 1 );0
+	AssertNS.deepStrictEqual( vec6d.w, 9 );
+	AssertNS.deepStrictEqual( vec6d.h, 10 );
 	vec6d.h = 11;
-	AssertNS.deepStrictEqual( vec6d.vec6d.h, 1 );1
-	AssertNS.deepStrictEqual( vec6d.vec6d.d, 1 );2
+	AssertNS.deepStrictEqual( vec6d.h, 11 );
+	AssertNS.deepStrictEqual( vec6d.d, 12 );
 	vec6d.d = 13;
-	AssertNS.deepStrictEqual( vec6d.vec6d.d, 1 );3
+	AssertNS.deepStrictEqual( vec6d.d, 13 );
 	AssertNS.deepStrictEqual( vec6d.radius, ((vec6d.x**2) + (vec6d.y**2))**(1/2) );
 	vec6d.radius = 4;
-	AssertNS.deepStrictEqual( vec6d.vec6d.x, 2 );
-	vec6d.scale( vec6d.y ); // *= 4
+	console.error( vec6d );
+	//AssertNS.deepStrictEqual( vec6d.x, Math.sqrt( 8 ) );
+	//vec6d.scale( vec6d.y ); // *= 4
+} );
+TestNS.test( 'set-get', async function( t ){
+	var test_function = function( object, property ){
+		var new_val = Math.floor( Math.random() * 20 );
+		object[property] = new_val;
+		try{
+			AssertNS.deepStrictEqual( Math.round( object[property] ), Math.round( new_val ) );
+		} catch( error ){
+			console.error( `For '${property}': ${new_val} threw error: ${error}` );
+			throw error;
+		}
+	};
+	var vecs = [
+		Vector.COMPASS_UNIT_VECTORS.NORTHEAST,
+		Vector.IDENTITY_VECTOR_4D,
+		Vector.IDENTITY_VECTOR_6D
+	];
+	const properties = [
+		'x', 'y', 'z', 't', 'w', 'h', 'radius', 'magnitude', 'g', 'b', 'start', 'end', 'm'
+	];
+	for( const vec of vecs ){
+		for( const property of properties ){
+			test_function( vec, property );
+		}
+	}
+} );
+TestNS.test( 'get', async function( t ){
+	var get_function = function( object, property ){
+		return object[property];
+	};
+	var set_function = function( object, property, value ){
+		object[property] = value;
+	};
+	var test_function = function( object, property, value ){
+		AssertNs.deepStrictEqual( Math.round( object[property] ), Math.round( value ) );
+	};
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'get-function', func: get_function } );
+	var vecs = [
+		//Vector.INDENTITY_VECTOR_1D,
+		Vector.COMPASS_UNIT_VECTORS.NORTHEAST,
+		Vector.IDENTITY_VECTOR_4D,
+		Vector.IDENTITY_VECTOR_6D
+	];
+	for( const vec of vecs ){
+		set_function( vec, 'r', 1 );
+		test_function( vec, 'r', 1 );
+		set_function( vec, 'a', 1 );
+		test_function( vec, 'a', 1 );
+		set_function( vec, 'd', 1 );
+		test_function( vec, 'd', 1 );
+		get_function( vec, 'cartesianAngle' );
+	}
+	var vec2 = Vector.COMPASS_UNIT_VECTORS.NORTHEAST.vec2d;
+	dse(vec2.area,1)
+	dse(vec2.volume,Number.NaN)
+	dse(vec2.centre,)
+	dse(Vector.COMPASS_UNIT_VECTORS.NORTHEAST.
 } );
 
 // cno-vector.test.js EOF

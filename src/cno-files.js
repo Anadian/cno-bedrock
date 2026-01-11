@@ -31,6 +31,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import { deriveOptions } from './cno-options.js';
+	import { getSHA256FromFilePath, getBase16FromBuffer, getBase64FromBuffer } from './cno-bytes.js';
 	//## Standard
 	import FSNS from 'node:fs/promises';
 	import PathNS from 'node:path';
@@ -188,6 +189,16 @@ function getUnixTypeFromDirentObject( dirent_object ){
 	}
 	return _return;
 }
+function getPathFromDirentObject( dirent_object ){
+	var _return = null;
+	try{
+		_return = PathNS.join( dirent_object.parentPath, dirent_object.name );
+	} catch(error){
+		return_error = new Error(`PathNS.join threw an error: ${error}`);
+		throw return_error;
+	}
+	return _return;
+}
 function createChildThis( name, child_options = null ){
 	var options = Object.assign( {}, child_options, { name: name, parentItem: this } );
 	return new TreeItem( options );
@@ -212,6 +223,50 @@ function statThis( input_options = null ){
 	);
 	return _return;
 }
+function hashThis( input_options = null ){
+	const DEFAULT_OPTIONS = {
+		hashOptions: {
+			hash: 'sha256',
+			prefix: false
+		},
+		formatOptions: {
+			format: 'base16',
+			prefix: false
+		}
+	};
+	var _return = Promise.resolve( null );
+	var return_error = null;
+	var options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
+	if( options.validationFunction( options ) === true ){
+		if( options.noop !== true ){
+			if( options.hashOptions.hash === 'sha256' ){
+				_return = getSHA256FromFilePath( this.absolutePath, options.hashOptions );
+				if( options.formatOptions.format === 'base16' ){
+					_return = _return.then(
+						( hash_buffer ) => {
+							return getBase16FromBuffer( hash_buffer, options.formatOptions );
+						},
+						null
+					);
+				} else if( options.formatOptions.format === 'base64' ){
+					_return = _return.then(
+						( hash_buffer ) => {
+							return getBase64FromBuffer( hash_buffer, options.formatOptions );
+						},
+						null
+					);
+				}
+			}
+			_return.then(
+				( hash_string ) => {
+					this[options.hashOptions.hash] = hash_string;
+				},
+				null
+			);
+		} // noop
+	} // validationFunction
+	return _return;
+} // hashThis
 //function statItem( item, input_options = null ){
 //	var _return = null;
 //	var return_error = null;
@@ -272,7 +327,7 @@ function TreeItem( input_options ){
 			enumerable: true
 		},
 		createChildItem: {
-			value: createChildThis.bind( this.parentItem )
+			value: createChildThis.bind( this )
 		},
 		addChild: {
 			value: ( name, child_options ) => {
@@ -285,16 +340,36 @@ function TreeItem( input_options ){
 		},
 		hash: {
 			value: hashThis.bind( this )
+		},
+		processAsync: {
+			value: processAsyncThis.bind( this )
 		}
 	} );
+	this.parentItem ??= null;
 	this.relativePath ??= PathNS.join( this.parentItem.relativePath, this.name );
 	this.absolutePath ??= PathNS.resolve( this.relativePath );
 	this.url ??= URLNS.pathToFileURL( this.absolutePath );
-	// needs async
-	//this.stat ??= statPath( this.absolutePath, false, false );
-	// get SHA2-256
+	if( this.statObject == null ){
+		this.stat();
+	}
+	if( this.unixType === 'file' ){
+		this.hash();
+	}
 	// Add children
 	return this;
+}
+TreeItem.createFromDirent = function( dirent_object = null ){
+	var _return = null;
+	var options = {
+		name: dirent_object.name,
+		parentItem: null,
+		relativePath: getPathFromDirentObject( dirent_object )
+	};
+	var item = new TreeItem( options );
+	_return = item.stat();
+	_return = _return.then(
+
+	return _return;
 }
 function TreeRoot( input_options ){
 	if( !new.target ){
@@ -302,11 +377,10 @@ function TreeRoot( input_options ){
 	}
 	Object.defineProperties( this, {
 		name: {
-			value: 'root',
+			value: '[root]',
 			enumerable: true,
 			writable: true
-		},
-
+		}
 	} );
 	return this;
 }
@@ -786,7 +860,7 @@ function dirstat( input_options = null ){
 			item.name = PathNS.basename( options.path );
 			item.absolutePath = PathNS.relative( '/', options.path );
 			item.url = URLNS.pathToFileURL( item.absolutePath );
-
+		}
 		parent_object = { relativePath: path };
 		parent_object.absolutePath = PathNS.relative( '/', parent_object.relativePath );
 		parent_object.url = URLNS.pathToFileURL( parent_object.absolutePath );

@@ -30,6 +30,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
+	import { TAU, PI, DEG_TO_RAD, RAD_TO_DEG, normalisePolarAngle } from './cno-math.js';
 	//## Standard
 	//## External
 //# Constants
@@ -137,31 +138,49 @@ export default function Vector( options ){
 		//multiple
 		r: {
 			get(){ 
-				if( this.length > 2 && this.length < 5 ){
-					return this.x; 
+				var _return = Number.NaN;
+				if( this.length === 2 ){
+					_return = this.radius;
 				} else{
-					return this.radius;
+					_return = this.x; 
 				}
+				return _return;
 			},
-			set( value ){ this.x = value; }
+			set( value ){
+				if( this.length === 2 ){
+					this.radius = value;
+				} else{
+					this.x = value; 
+				}
+			}
 		},
 		a: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length === 2 ){
-					return this.innerAngle; 
+					_return = this.innerAngle; 
 				} else{
-					return this.t;
+					_return = this.t;
 				}
+				return _return;
 			},
-			set( value ){ this.t = value; }
+			set( value ){ 
+				if( this.length === 2 ){
+					_this.innerAngle = value; 
+				} else{
+					this.t = value;
+				}
+			}
 		},
 		w: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length >= 5 ){
-					return this.t;
+					_return = this.t;
 				} else{
-					return this.z;
+					_return = this.z;
 				}
+				return _return;
 			},
 			set( value ){ 
 				if( this.length >= 5 ){
@@ -173,11 +192,13 @@ export default function Vector( options ){
 		},
 		h: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length >= 5 ){
-					return this.dim[4];
+					_return = this.dim[4];
 				} else{
-					return this.t;
+					_return = this.t;
 				}
+				return _return;
 			},
 			set( value ){ 
 				if( this.length >= 5 ){
@@ -189,27 +210,37 @@ export default function Vector( options ){
 		},
 		d: {
 			get(){
+				var _return = Number.NaN;
 				if( this.length >= 5 ){
-					return this.dim[5];
+					_return = this.dim[5];
 				} else{
-					return this.innerAngle;
+					_return = this.direction;
 				}
+				return _return;
 			},
 			set( value ){
 				if( this.length >= 5 ){
 					this.dim[5] = value;
+				} else{
+					this.direction = value;
 				}
 			}
 		},
 		//derived
 		radius: {
 			get(){
-				return ((this.x**2) + (this.y**2))**(1/2);
+				var _return = Number.NaN;
+				if( this.length >= 2 ){
+					_return = ((this.x**2) + (this.y**2))**(1/2);
+				} else{
+					_return = this.x;
+				}
+				return _return;
 			},
 			set( value ){
 				var radius = this.radius;
-				this.x /= radius;
-				this.y /= radius; 
+				this.x *= value / radius;
+				this.y *= value / radius; 
 			}
 		},
 		magnitude: {
@@ -226,7 +257,11 @@ export default function Vector( options ){
 		},
 		innerAngle: {
 			get(){
-				return Math.atan( Math.abs(this.y) / Math.abs(this.x) );
+				//return Math.atan( Math.abs(this.y) / Math.abs(this.x) );
+				return this.angleRadiansEastAnti;
+			},
+			set( value ){
+				this.angleRadiansEastAnti = value;
 			}
 		},
 		cartesianAngle: {
@@ -239,7 +274,7 @@ export default function Vector( options ){
 				var _return = Number.NaN;
 				if( this.length >= 4 ){
 					_return = (this.z * this.t);
-				} else{
+				} else if( this.length >= 2 ){
 					_return = (this.x * this.y);
 				}
 				return _return;
@@ -250,6 +285,8 @@ export default function Vector( options ){
 				var _return = Number.NaN;
 				if( this.length >=6 ){
 					_return = (this.w * this.h * this.d);
+				} else if( this.length >= 3 ){
+					_return = ( this.x * this.y * this.z );
 				}
 				return _return;
 			}
@@ -276,8 +313,6 @@ export default function Vector( options ){
 				} else if( this.length >= 4 ){
 					this.x = (vector.x - (this.w / 2));
 					this.y = (vector.y - (this.h / 2));
-				} else{
-					//error
 				}
 			}
 		},
@@ -323,10 +358,14 @@ export default function Vector( options ){
 			get(){ return this.length; }
 		},
 		m: {
-			get(){ return this.magnitude; }
+			get(){ return this.magnitude; },
+			set( value ){
+				this.magnitude = value;
+			}
 		},
 		direction: {
-			get(){ return this.innerAngle; }
+			get(){ return this.angleDegreesNorthClockwise; }
+			set( value ){ this.angleDegreesNorthClockwise = value; }
 		},
 		g: {
 			get(){ return this.y; },
@@ -491,14 +530,37 @@ export default function Vector( options ){
 				return new Vector( this.toSorted( Vector.SORT_LARGEST_FIRST_FUNCTION ) );
 			}
 		},
-		angleNorthClockwise: {
-			get(){
-				return Math.atan2( this.x, this.y );
-			}
-		},
-		angleEastAnti: {
+		angleRadiansEastAnti: {
 			get(){
 				return Math.atan2( this.y, this.x );
+			},
+			set( value ){
+				this.x = this.radius * Math.cos( value );
+				this.y = this.radius * Math.sin( value );
+			}
+		},
+		angleRadiansNorthClockwise: {
+			get(){
+				return Math.atan2( this.x, this.y );
+			},
+			set( value ){
+				this.angleRadiansEastAnti = TAU - value;
+			}
+		},
+		angleDegreesEastAnti: {
+			get(){
+				return this.angleRadiansEastAnti * RAD_TO_DEG;
+			},
+			set( value ){
+				this.angleRadiansEastAnti = value * DEG_TO_RAD;
+			}
+		},
+		angleDegreesNorthClockwise: {
+			get(){
+				return normalisePolarAngle( TAU - this.angleDegreesEastAnti );
+			},
+			set( value ){
+				this.angleRadiansNorthClockwise = value * DEG_TO_RAD;
 			}
 		}
 	} );
@@ -695,35 +757,35 @@ Object.defineProperties( COMPASS_ENUM, {
 const COMPASS_UNIT_VECTORS = {};
 Object.defineProperties( COMPASS_UNIT_VECTORS, {
 	NORTHWEST: {
-		value: new Vector( -1, 1 ).radius = 1,
+		value: new Vector( -Math.SQRT1_2, Math.SQRT1_2 ),
 		enumerable: true
 	},
 	NORTH: {
-		value: new Vector( 0, 1 ).radius = 1,
+		value: new Vector( 0, Math.SQRT1_2 ),
 		enumerable: true
 	},
 	NORTHEAST: {
-		value: new Vector( 1, 1 ).radius = 1,
+		value: new Vector( Math.SQRT1_2, Math.SQRT1_2 ),
 		enumerable: true
 	},
 	EAST: {
-		value: new Vector( 1, 0 ).radius = 1,
+		value: new Vector( Math.SQRT1_2, 0 ),
 		enumerable: true
 	},
 	SOUTHEAST: {
-		value: new Vector( 1, -1 ).radius = 1,
+		value: new Vector( Math.SQRT1_2, -Math.SQRT1_2 ),
 		enumerable: true
 	},
 	SOUTH: {
-		value: new Vector( 0, -1 ).radius = 1,
+		value: new Vector( 0, -Math.SQRT1_2 ),
 		enumerable: true
 	},
 	SOUTHWEST: {
-		value: new Vector( -1, -1 ).radius = 1,
+		value: new Vector( -Math.SQRT1_2, -Math.SQRT1_2 ),
 		enumerable: true
 	},
 	WEST: {
-		value: new Vector( -1, 0 ).radius = 1,
+		value: new Vector( -Math.SQRT1_2, 0 ),
 		enumerable: true
 	}
 } );
@@ -853,21 +915,22 @@ Vector.cartesianAngle = function( vector ){
 	}
 	return _return;
 }
-/*function angleNCW( x, y ){
+function angleNorthClockwise( x, y ){
 	return Math.atan2( x, y );
 }
-function angleEAC( x, y ){
+function angleEastAnti( x, y ){
 	return Math.atan2( y, x );
 }
-function angleFromXY( x, y, origin_line = COMPASS_ENUM.EAST, unsigned = false, clockwise = false, degrees = false ){
+/*function angleFromXY( x, y, origin_line = COMPASS_ENUM.EAST, unsigned = false, clockwise = false, degrees = false ){
 	if( origin_line === COMPASS_ENUM.EAST ){
 		_return = Math.atan2( y, x );
 	}
 	if( clockwise === true ) _return *= -1;
 	if( degrees === true ) _return *= 180 / PI;
+*/
 Vector.angleBetween = function( vecA, vecB ){
 	return Math.acos( Vector.dot( vecA, vecB ) / ( vecA.magnitude * vecB.magnitude ) );
-}*/
+}
 Vector.normal = function( vecA, vecB ){
 	var _return = Number.NaN;
 	var angle_difference = vecB.angle - vecA.angle;
@@ -895,4 +958,15 @@ Vector.pythagoreanDistance = function( vecA, vecB ){
 	const x = vecB.x - vecA.x;
 	const y = vecB.y - vecA.y;
 	return Math.sqrt( x**2 + y**2 ); //Pythagorean identity
+}
+Vector.equal = function( vecA, vecB ){
+	var _return = true;
+	const limit = Math.min( vecA.length, vecB.length );
+	for( var i = 0; i < limit; i++ ){
+		if( vecA.dim[i] != vecB.dim[i] ){
+			_return = false;
+			i = limit;
+		}
+	}
+	return _return;
 }
