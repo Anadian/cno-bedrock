@@ -71,7 +71,7 @@ Object.defineProperties( NAMESPACE, {
 	}
 } );
 
-export { NAMESPACE as default, isStrictlyNotEqual, isNullOrEmpty };
+export { NAMESPACE as default };
 export * from './cno-time.js';
 export * from './cno-utility.js';
 export * from './cno-noop.js';

@@ -590,7 +590,7 @@ Object.defineProperties( NAMESPACE, {
 	},
 } );
 
-export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, errorExpected, removeFromArrayAt };
+export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject, isStrictlyNotEqual, isNullOrEmpty, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, errorExpected, removeFromArrayAt };
 
 // cno-utility.js EOF
 
