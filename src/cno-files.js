@@ -30,7 +30,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import { deriveOptions } from './cno-options.js';
+	import deriveOptions from './cno-options.js';
 	import { getSHA256FromFilePath, getBase16FromBuffer, getBase64FromBuffer } from './cno-bytes.js';
 	//## Standard
 	import FSNS from 'node:fs/promises';
@@ -115,10 +115,10 @@ function getHJSONFromObject( input_object, hjson_stringify_options = null ){
 	};
 	try{
 		_return = HJSON.stringify( input_object, effective_hjson_stringify_options );
-	} catch( error ){
+	} catch( error )/* c8 ignore start */{
 		return_error = new Error( `HJSON.stringify threw an error: ${error}`, { cause: error } );
 		throw return_error;
-	}
+	} /* c8 ignore stop */
 	return _return;
 }
 function writeHJSONToPath( input_object = null, path = '' ){
@@ -191,6 +191,7 @@ function getUnixTypeFromDirentObject( dirent_object ){
 }
 function getPathFromDirentObject( dirent_object ){
 	var _return = null;
+	var return_error = null;
 	try{
 		_return = PathNS.join( dirent_object.parentPath, dirent_object.name );
 	} catch(error){
@@ -199,8 +200,8 @@ function getPathFromDirentObject( dirent_object ){
 	}
 	return _return;
 }
-function createChildThis( name, child_options = null ){
-	var options = Object.assign( {}, child_options, { name: name, parentItem: this } );
+function createChildThis( child_options = null ){
+	var options = Object.assign( {}, child_options, { parentItem: this } );
 	return new TreeItem( options );
 }
 //function createChildItem( parent_item, name, child_options = null ){
@@ -267,72 +268,219 @@ function hashThis( input_options = null ){
 	} // validationFunction
 	return _return;
 } // hashThis
-//function statItem( item, input_options = null ){
-//	var _return = null;
-//	var return_error = null;
-//	_return = statOptions( { ...input_options, path: item.absolutePath } ).then(
-//		( stat_object ) => {
-//			item.statObject = stat_object;
-//			item.
-//		},
-//		( error ) => {
-//			return_error = new Error( `For ${item.name}: statOptions rejected with error: ${error}` );
-//			return_error.cause = error;
-//			throw return_error;
-//		}
-//	);
-//	return _return;
-//}
+function processAsyncThis( input_options = null ){
+	const DEFAULT_OPTIONS = {
+		recursive: false,
+		stat: true,
+		statOptions: null,
+		hash: true,
+		hashOptions: null
+	};
+	var _return = Promise.resolve( null );
+	var options = deriveOptions.call( input_options, DEFAULT_OPTIONS );
+	if( options.stat === true ) _return = _return.then(
+		() => { return this.stat( options.statOptions ); },
+		null
+	);
+	if( this.unixType === 'file' && options.hash === true ) _return = _return.then(
+		() => { return this.hash( options.hashOptions ); },
+		null
+	);
+	else if( this.unixType === 'directory' && options.recursive === true ){
+		_return = _return.then(
+			() => {
+				_return = getDirentArrayFromDirectoryPath( this.absolutePath ).then(
+					( dirent_array ) => {
+						var child_promises = [];
+						for( const dirent of dirent_array ){
+							var child_index = this.addChild( { direntObject: dirent } );
+							child_promises.push( this.children[--child_index].processAsync() );
+						}
+						return Promise.all( child_promises );
+					},
+					null
+				);
+				return _return;
+			},
+			null
+		);
+	}
+	return _return;
+}
+function getNameFromPath( input_path = null ){
+	var _return = null;
+	var return_error = null;
+	var path_string = input_path ?? '.';
+	var normalised_path = '';
+	try{
+		normalised_path = PathNS.normalize( path_string );
+	} catch(error){
+		return_error = new Error(`PathNS.normalize( '${path_string}' ) threw an error: ${error}`);
+		return_error.cause = error;
+		throw return_error;
+	}
+	try{
+		_return = PathNS.basename( normalised_path );
+	} catch(error){
+		return_error = new Error(`PathNS.basename( '${normalised_path}' ) threw an error: ${error}`);
+		return_error.cause = error;
+		throw return_error;
+	}
+	return _return;
+} // getNameFromPath
+function getDirectoryFromPath( input_path = null ){
+	var _return = null;
+	var return_error = null;
+	var path_string = input_path ?? '..';
+	var normalised_path = '';
+	try{
+		normalised_path = PathNS.normalize( path_string );
+	} catch(error){
+		return_error = new Error(`PathNS.normalize( '${path_string}' ) threw an error: ${error}`);
+		return_error.cause = error;
+		throw return_error;
+	}
+	try{
+		_return = PathNS.dirname( normalised_path );
+	} catch(error){
+		return_error = new Error(`PathNS.dirname( '${normalised_path}' ) threw an error: ${error}`);
+		return_error.cause = error;
+		throw return_error;
+	}
+	return _return;
+} // getNameFromPath
 function TreeItem( input_options ){
 	if( !new.target ){
 		return new TreeItem( input_options );
 	}
+	var cache = {};
+	Object.defineProperties( cache, {
+		created: {
+			value: getNowISO()
+		},
+		updated: {
+			value: getNowISO(),
+			writable: true
+		},
+		accessed: {
+			value: getNowISO(),
+			writable: true
+		},
+		relativePath: {
+			value: null,
+			writable: true
+		},
+		absolutePath: {
+			value: null,
+			writable: true
+		},
+		url: {
+			value: null,
+			writable: true
+		},
+		statObject: {
+			value: null,
+			writable: true
+		},
+		direntObject: {
+			value: null,
+			writable: true
+		},
+		unixType: {
+			value: null,
+			writable: true
+		},
+		hashBuffer: {
+			value: null,
+			writable: true
+		}
+	} );
 	Object.defineProperties( this, {
+		_cache: {
+			value: cache,
+			writable: true
+		},
 		name: {
-			value: input_options.name,
+			value: input_options.name ?? null, //input_options?.direntObject.name ?? getNameFromPath( input_options?.path ),
 			enumerable: true
 		},
 		parentItem:{
-			value: input_options.parentItem
+			value: input_options.parentItem ?? null
 		},	
 		relativePath: {
-			value: input_options.relativePath,
-			writable: true,
+			get(){
+				var _return = this._cache.relativePath;
+				this._cache.accessed = getNowISO();
+				return _return;
+			},
+			set( value ){
+				this._cache.relativePath = value;
+				this.absolutePath = PathNS.resolve( this._cache.relativePath );
+			},
 			enumerable: true
 		},
 		absolutePath: {
-			value: input_options.absolutePath,
-			writable: true,
+			get(){
+				var _return = this._cache.absolutePath ?? PathNS.resolve( this._cache.relativePath );
+				this._cache.accessed = getNowISO();
+				return _return;
+			},
+			set( value ){
+				this._cache.absolutePath = value;
+				this.url = URLNS.pathToFileURL( this._cache.absolutePath );
+			},
 			enumerable: true
 		},
 		url: {
-			value: input_options.url,
-			writable: true,
+			get(){
+				var _return = this._cache.url ?? URLNS.pathToFileURL( this.absolutePath );
+				this._cache.accessed = getNowISO();
+				return _return;
+			},
+			set( value ){
+				this._cache.url = value;
+				this._cache.updated = getNowISO();
+			},
 			enumerable: true
 		},
 		unixType: {
-			value: input_options.unixType,
-			writable: true,
+			get(){
+				var _return = this._cache.unixType;
+				this._cache.accessed = getNowISO();
+			},
+			set( value ){
+				this._cache.unixType = value;
+				this._cache.updated = getNowISO();
 			enumerable: true
 		},
 		statObject: {
-			value: input_options.statObject,
-			writable: true,
+			get(){
+				var _return = this._cache.statObject;
+				this._cache.accessed = getNowISO();
+				return _return;
+			},
+			set( value ){
+				this._cache.statObject = value;
+				this.unixType = getUnixTypeFromStatObject( this._cache.statObject );
+			},
 			enumerable: true
 		},
 		children: {
-			value: input_options.children,
+			value: input_options.children ?? [],
 			writable: true,
 			configurable: true,
 			enumerable: true
+
 		},
 		createChildItem: {
 			value: createChildThis.bind( this )
 		},
 		addChild: {
-			value: ( name, child_options ) => {
-				var new_child = this.createChildItem( name, child_options );
-				return this.children.push( new_child );
+			value: ( child_options = null ) => {
+				var _return = 0;
+				var new_child = this.createChildItem( child_options );
+				_return = this.children.push( new_child );
+				return _return;
 			}
 		},
 		stat: {
@@ -343,32 +491,27 @@ function TreeItem( input_options ){
 		},
 		processAsync: {
 			value: processAsyncThis.bind( this )
+		},
+		direntObject: {
+			set( value ){
+				this._cache.direntObject = value;
+				this.name = this._cache.direntObject.name;
+				this.relativePath = getPathFromDirentObject( this._cache.direntObject );
+				this.unixType = getUnixTypeFromDirentObject( this._cache.direntObject );
+			}
 		}
 	} );
 	this.parentItem ??= null;
 	this.relativePath ??= PathNS.join( this.parentItem.relativePath, this.name );
-	this.absolutePath ??= PathNS.resolve( this.relativePath );
-	this.url ??= URLNS.pathToFileURL( this.absolutePath );
-	if( this.statObject == null ){
-		this.stat();
-	}
-	if( this.unixType === 'file' ){
-		this.hash();
-	}
+	if( input_options.direntObject != null ) this.direntObject = input_options.direntObject;
+	if( input_options.statObject != null ) this.statObject = input_options.statObject;
 	// Add children
 	return this;
 }
-TreeItem.createFromDirent = function( dirent_object = null ){
+TreeItem.createFromDirectory = function( input_directory = null ){
 	var _return = null;
-	var options = {
-		name: dirent_object.name,
-		parentItem: null,
-		relativePath: getPathFromDirentObject( dirent_object )
-	};
-	var item = new TreeItem( options );
-	_return = item.stat();
-	_return = _return.then(
-
+	var item = new TreeItem( { path: input_directory } );
+	_return = item.processAsync( { recursive: true } );
 	return _return;
 }
 function TreeRoot( input_options ){
@@ -763,6 +906,7 @@ function statOptions( input_options = {} ){
 								return_error.cause = error;
 								throw return_error;
 							}
+						);
 					} else{
 						_return = stat_object;
 					}
@@ -879,7 +1023,7 @@ function dirstat( input_options = null ){
 				parent_object.statObject = stat_object;
 				if( parent_object.unixType === 'file' ){
 					// Get Hash
-				} else if(
+				}
 			},
 			( error ) => {
 				return_error = new Error(`FSNS.stat threw an error: ${error}`);
@@ -926,10 +1070,58 @@ Object.defineProperties( NAMESPACE, {
 		value: writeHJSONToPath,
 		enumerable: true
 	},
-	readDirectory: {
-		value: readDirectory,
+	getDirentArrayFromDirectoryPath: {
+		value: getDirentArrayFromDirectoryPath,
 		enumerable: true
 	},
+	getUnixTypeFromStatObject: {
+		value: getUnixTypeFromStatObject,
+		enumerable: true
+	},
+	getUnixTypeFromDirentObject: {
+		value: getUnixTypeFromDirentObject,
+		enumerable: true
+	},
+	getPathFromDirentObject: {
+		value: getPathFromDirentObject,
+		enumerable: true
+	},
+	createChildThis: {
+		value: createChildThis,
+		enumerable: true
+	},
+	statThis: {
+		value: statThis,
+		enumerable: true
+	},
+	hashThis: {
+		value: hashThis,
+		enumerable: true
+	},
+	processAsyncThis: {
+		value: processAsyncThis,
+		enumerable: true
+	},
+	TreeItem: {
+		value: TreeItem,
+		enumerable: true
+	},
+	TreeRoot: {
+		value: TreeRoot,
+		enumerable: true
+	},
+	getPathFromRoot: {
+		value: getPathFromRoot,
+		enumerable: true
+	},
+	getPathFromCWD: {
+		value: getPathFromCWD,
+		enumerable: true
+	},
+	/*readDirectory: {
+		value: readDirectory,
+		enumerable: true
+	},*/
 	getPathFromHome: {
 		value: getPathFromHome,
 		enumerable: true
@@ -941,10 +1133,14 @@ Object.defineProperties( NAMESPACE, {
 	statPath: {
 		value: statPath,
 		enumerable: true
+	},
+	statOptions: {
+		value: statOptions,
+		enumerable: true
 	}
 } );
 
-export { NAMESPACE as default };
+export { NAMESPACE as default, getHJSONFromPath, getHJSONFromObject, getDirentArrayFromDirectoryPath, TreeItem };
 
 // cno-files.js EOF
 

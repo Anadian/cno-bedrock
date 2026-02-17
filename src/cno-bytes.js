@@ -30,7 +30,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import { deriveOptions } from './cno-options.js';
+	import deriveOptions from './cno-options.js';
 	//## Standard
 	//## External
 //# Constants
@@ -324,6 +324,20 @@ function AOB( input_options = {} ){
 
 export * from './cno-base64.js';
 export * from './cno-sha2-256.js';
+
+const NAMESPACE = {};
+Object.defineProperties( NAMESPACE, {
+	getBase16FromBuffer: {
+		value: getBase16FromBuffer,
+		enumerable: true
+	},
+	getBufferFromBase16: {
+		value: getBufferFromBase16,
+		enumerable: true
+	}
+} );
+
+export{ NAMESPACE as default, getBase16FromBuffer, getBufferFromBase16 };
 
 // cno-bytes.js EOF
 

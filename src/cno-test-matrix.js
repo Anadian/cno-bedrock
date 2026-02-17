@@ -405,7 +405,7 @@ TestMatrix.prototype.addCondition = function( input_options = {} ){
 	var options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS, ( input_options ) => {
 		var _return = {};
 		if( input_options.condition == null ){
-			console.log(`${FUNCTION_NAME}: input_options.condition == null`);
+			input_options?.logFunction(`${FUNCTION_NAME}: input_options.condition == null`);
 			_return.condition = new Condition( {
 				skip: input_options.skip,
 				debug: input_options.debug,
@@ -521,13 +521,16 @@ TestMatrix.prototype.run = async function( input_options = {} ){
 					}
 					try{
 						subtest.state.returnedValue = input_function.call( subtest.state.thisObject, ...subtest.condition.args );
+						options.logFunction( `In TestMatrix.run: returnedValue=${subtest.state.returnedValue}` );
 					} catch( error ){
+						options.logFunction( `In TestMatrix.run: 'input_function' threw error ${error}` );
 						subtest.state.error = error;
 					}
 					if( subtest.state.returnedValue instanceof Promise ){
 						try{
 							subtest.state.resolvedValue = await subtest.state.returnedValue;
 						} catch( error ){
+							options.logFunction( `In TestMatrix.run: awaiting 'returnedValue' rejected with error ${error}` );
 							subtest.state.rejection = error;
 						}
 					}
@@ -543,7 +546,8 @@ TestMatrix.prototype.run = async function( input_options = {} ){
 								if( subtest.state.error ){
 									AssertNS.deepStrictEqual( validator_function.call( subtest.state.thisObject, subtest.state.error ), true, `${subtest.id}:throw` );
 								} else{
-									await AssertNS.rejects( subtest.state.returnedValue, validator_function, `${subtest.id}:reject` );
+									AssertNS.deepStrictEqual( validator_function.call( subtest.state.thisObject, subtest.state.rejection ), true, `${subtest.id}:rejects` );
+									//await AssertNS.rejects( subtest.state.returnedValue, validator_function, `${subtest.id}:reject` );
 								} 
 							}
 						}
