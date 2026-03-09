@@ -110,12 +110,12 @@ function main_test(){
 	console.log( Bedrock.utility.inspThis.call( benchmark ) );
 	// Improving coverage
 	try{
-		Bedrock.isStrictlyNotEqual( false );
+		Bedrock.utility.isStrictlyNotEqual( false );
 	} catch( error ){
 		Bedrock.assert.assertExpectedError( error, { constructor: TypeError, code: 'ERR_INVALID_ARG_TYPE' } );
 	}
-	Bedrock.assert.deepStrictEqual( Bedrock.isStrictlyNotEqual( { received: 1, invalid: 0 } ), true );
-	Bedrock.assert.deepStrictEqual( Bedrock.isStrictlyNotEqual( { received: 0, invalid: 0 } ), false );
+	Bedrock.assert.deepStrictEqual( Bedrock.utility.isStrictlyNotEqual( { received: 1, invalid: 0, errorCallback: console.log } ), true );
+	Bedrock.assert.deepStrictEqual( Bedrock.utility.isStrictlyNotEqual( { received: 0, invalid: 0 } ), false );
 	var current_options = { a: 0 };
 	var default_options = { a: 1 };
 	var dynamic_function = ( options ) => {
@@ -186,9 +186,10 @@ function main_test(){
 		//console.log( error );
 		Bedrock.assert.assertExpectedError( error, { constructor: AssertionError, code: 'ERR_ASSERTION_NULLORFUNCTION' } );
 	}
-	var e = Bedrock.isNullOrEmpty( '' );
-	var n = Bedrock.isNullOrEmpty( null );
-	var f = Bedrock.isNullOrEmpty( '0' );
+	//var e = Bedrock.utility.isNullOrEmpty.call( { logger: { log: console.log } }, '' );
+	var e = Bedrock.utility.isNullOrEmpty( '' );
+	var n = Bedrock.utility.isNullOrEmpty( null );
+	var f = Bedrock.utility.isNullOrEmpty( '0' );
 	if( e !== true || n !== true || f !== false ){
 		console.error( 'Something is wrong!', e, n, f );
 	}

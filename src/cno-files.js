@@ -307,6 +307,21 @@ function processAsyncThis( input_options = null ){
 	}
 	return _return;
 }
+function serialiseThis( i\o = null ){
+	const DEFAULT_OPTIONS = {
+		recursive: true
+	};
+	var _return = '';
+	var options = deriveOptions.call( this, i\o, DEFAULT_OPTIONS );
+	var this_object = {};
+	for( const key of Object.keys( this ) ){
+		if( isDefined( this[key] ) === true ) this_object[key] = this[key];
+		if( options.recursive === true ){
+			if( this.children.length > 0 ){
+				for( const child of this.children ){
+					child.toString();
+}
+
 function getNameFromPath( input_path = null ){
 	var _return = null;
 	var return_error = null;
@@ -451,6 +466,7 @@ function TreeItem( input_options ){
 			set( value ){
 				this._cache.unixType = value;
 				this._cache.updated = getNowISO();
+			},
 			enumerable: true
 		},
 		statObject: {
@@ -502,9 +518,14 @@ function TreeItem( input_options ){
 		}
 	} );
 	this.parentItem ??= null;
-	this.relativePath ??= PathNS.join( this.parentItem.relativePath, this.name );
-	if( input_options.direntObject != null ) this.direntObject = input_options.direntObject;
-	if( input_options.statObject != null ) this.statObject = input_options.statObject;
+	if( isDefined( input_options.direntObject ) ) this.direntObject = input_options.direntObject;
+	if( isStrictlyNotEqual( input_options.relativePath, '' ) ) this.relativePath = input_options.relativePath; 
+	else if( isStrictlyNotEqual( input_options.path, '' ) ) this.relativePath = input_options.path;
+	else if( isDefined( this.parentItem ) ) this.relativePath = PathNS.join( this.parentItem.relativePath, this.name );
+	if( isDefined( input_options.absolutePath ) ) this.absolutePath = input_options.absolutePath;
+	if( isDefined( input_options.url ) ) this.url = input_options.url;
+	if( isDefined( input_options.statObject ) ) this.statObject = input_options.statObject;
+	if( isDefined( input_options.unixType ) ) this.unixType = input_options.unixType;
 	// Add children
 	return this;
 }

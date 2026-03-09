@@ -31,7 +31,9 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import { getNowISO } from './cno-time.js';
-	import { assertExpectedError } from './cno-assert.js';
+	import { assertExpectedError, assertStrictlyNotEqual, assertIsNullOrEmpty } from './cno-assert.js';
+	import { returnUndefined } from './cno-noop.js';
+	import deriveOptions from './cno-options.js';
 	//## Standard
 	import { inspect } from 'node:util';
 	//## External
@@ -176,37 +178,35 @@ function getAnnotatedObject( input_object = null ){
 | 0.1.1 | Moved to utility. |
 | 0.0.1 | WIP |
 */
-function isStrictlyNotEqual( input_options = {} ){
+function isStrictlyNotEqual( input_options = null, invalid = null ){
 	const FUNCTION_NAME = 'isStrictlyNotEqual';
 	const DEFAULT_OPTIONS = {
-		noop: false, // Skip primary functionality.
-		noDefaults: false, // Don't apply static default options.
-		noDynamic: false, // Don't apply dynamic default options.
 		received: null, // The value to be checked against `invalid`.
 		invalid: null, // The test condition; same type as that of the expected value in `received` but a different value.
-		code: null, // The sort of variable/property being checked, used to give more descriptive error messages; should be either 'ARG', 'PROPERTY', or 'RETURN'.
 		name: null, // The name of the variable/property being checked, used to give more descriptive error messages; dynamically defaults to either 'value' or 'type' depending on which part of operation failed.
 		value: null, // A string representation of `invalid`, used to give more descriptive error messages; dynamically defaults to `invalid` if not specified.
 		expectedType: null, // A string representation of the type expected, used to give more descriptive error messages; dynamically defaults to `typeof(invalid)` if not specified.
-		errorCallback: NOOP.returnUndefined
+		errorCallback: returnUndefined
 	};// Variables
 	//var arguments_array = Array.from(arguments);
 	var _return = false;
 	var return_error = null;
+	var options = {};
 	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received.`});
 	// Parametre checks
-	if( typeof(input_options) !== 'object' ){
-		return_error = new TypeError('Param "input_options" is not of type object.');
-		return_error.code = 'ERR_INVALID_ARG_TYPE';
-		throw return_error;
+	if( typeof(input_options) !== 'object' && isDefined( invalid ) ){
+		options.received = input_options;
+		options.invalid = invalid;
+	} else{
+		options = input_options;
 	}
 
 	// Options
-	const { logFunction: log_function = this?.logger?.log, validationFunction: validation_function, ...options } = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
+	options = deriveOptions.call( this, options, DEFAULT_OPTIONS );
 	if( options.noop !== true ){
 		// Function
 		try{
-			Assert.assertStrictlyNotEqual( options.received, options.invalid, options.name, options.value, options.expectedType );
+			assertStrictlyNotEqual( options.received, options.invalid, options.name, options.value, options.expectedType );
 			_return = true;
 		} catch( error ){
 			options.errorCallback( error );
@@ -248,7 +248,7 @@ function isNullOrEmpty( input_value ){
 	// Parametre checks
 	try{
 		this?.logger?.log( 'Begin try' );
-		Assert.assertIsNullOrEmpty( input_value );
+		assertIsNullOrEmpty( input_value );
 		_return = true;
 		this?.logger?.log( 'End try' );
 	} catch( error ){
@@ -287,6 +287,36 @@ function isNullOrEmpty( input_value ){
 function isDefined( input_value ){
 	var _return = false;
 	if( input_value != null ){ //if( typeof(input_value) !== 'undefined' && input_value !== null ){
+		_return = true;
+	}
+	return _return;
+}
+/**
+### istruthy
+> Returns `true` if the given input value is defined.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| input_value | any | Input value to check. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| boolean | `true` if `typeof(input_value) !== 'undefined' && input_value !== null`; `false` otherwise. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.6 | WIP |
+*/
+function istruthy( input_value ){
+	var _return = false;
+	if( input_value == true ){ //if( typeof(input_value) !== 'undefined' && input_value !== null ){
 		_return = true;
 	}
 	return _return;
@@ -460,6 +490,43 @@ function multiMerge( a_object, b_object ){
 	return _return;
 }
 /**
+### formatObject
+> Returns new object with properties from `input_object` but filtered and possibly renamed according to `format_spec`.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| input_object | object | The object to be "reformatted". |
+| format_spec | object | An object in which each key shares the name of a property from `input_object` and the value associated with that key indicates if and how it will be included in the returned object: a falsy value, indicates the property will be omitted from the new object; a truthy value indicates the respective property from `input_object` will be added to the new object unchanged; and a string-typed value indicates the new key name the property will be given in the returned object. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| object | A new object, containing only the properties from `input_object` specified in `format_spec`, possibly renamed. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.1 | WIP |
+*/
+function formatObject( input_object, format_spec ){
+	var _return = {};
+	for( const key of Object.keys( input_object ) ){
+		if( format_spec[key] ){ 
+			if( typeof( format_spec[key] ) === 'string' ){
+				_return[format_spec[key]] = input_object[key];
+			} else{
+				_return[key] = input_object[key];
+			}
+		}
+	}
+	return _return;
+}
+/**
 ### errorExpected
 > Returns `true` if `received_error` matches `expected_error`; `false` otherwise.
 
@@ -580,6 +647,10 @@ Object.defineProperties( NAMESPACE, {
 		value: multiMerge,
 		enumerable: true
 	},
+	formatObject: {
+		value: formatObject,
+		enumerable: true
+	},
 	errorExpected: {
 		value: errorExpected,
 		enumerable: true
@@ -590,7 +661,7 @@ Object.defineProperties( NAMESPACE, {
 	},
 } );
 
-export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject, isStrictlyNotEqual, isNullOrEmpty, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, errorExpected, removeFromArrayAt };
+export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject, isStrictlyNotEqual, isNullOrEmpty, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, formatObject, errorExpected, removeFromArrayAt };
 
 // cno-utility.js EOF
 

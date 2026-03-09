@@ -364,7 +364,7 @@ export default function Vector( options ){
 			}
 		},
 		direction: {
-			get(){ return this.angleDegreesNorthClockwise; }
+			get(){ return this.angleDegreesNorthClockwise; },
 			set( value ){ this.angleDegreesNorthClockwise = value; }
 		},
 		g: {

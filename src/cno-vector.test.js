@@ -155,6 +155,7 @@ TestNS.test( 'get', async function( t ){
 		get_function( vec, 'cartesianAngle' );
 	}
 	var vec2 = Vector.COMPASS_UNIT_VECTORS.NORTHEAST.vec2d;
+	// Dont remember what dse was meant to stand for
 	dse(vec2.area,1)
 	dse(vec2.volume,Number.NaN)
 	dse(vec2.centre,)

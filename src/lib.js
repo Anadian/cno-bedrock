@@ -47,7 +47,7 @@ const FILENAME = 'lib.js';
 
 // Exports
 
-const NAMESPACE = {};
+const NAMESPACE = { ...Time, ...Utility, ...NOOP, ...Assert };
 Object.defineProperties( NAMESPACE, {
 	time: {
 		value: Time,
