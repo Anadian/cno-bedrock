@@ -113,6 +113,11 @@ TestNS.test( 'set-get', async function( t ){
 			throw error;
 		}
 	};
+	console.log( 'NORTHEAST: ', Vector.COMPASS_UNIT_VECTORS.NORTHEAST );
+	Vector.COMPASS_UNIT_VECTORS.NORTHEAST.dim[0] = -5;
+	console.log( 'NORTHEAST: ', Vector.COMPASS_UNIT_VECTORS.NORTHEAST );
+	console.log( 'IDENTITY4D: ', Vector.IDENTITY_VECTOR_4D );
+	console.log( 'IDENTITY6D: ', Vector.IDENTITY_VECTOR_6D );
 	var vecs = [
 		Vector.COMPASS_UNIT_VECTORS.NORTHEAST,
 		Vector.IDENTITY_VECTOR_4D,
@@ -128,6 +133,10 @@ TestNS.test( 'set-get', async function( t ){
 	}
 } );
 TestNS.test( 'get', async function( t ){
+	console.log( 'NORTHEAST: ', Vector.COMPASS_UNIT_VECTORS.NORTHEAST );
+	console.log( 'IDENTITY4D: ', Vector.IDENTITY_VECTOR_4D );
+	console.log( 'IDENTITY6D: ', Vector.IDENTITY_VECTOR_6D );
+	var return_error;
 	var get_function = function( object, property ){
 		return object[property];
 	};
@@ -135,32 +144,43 @@ TestNS.test( 'get', async function( t ){
 		object[property] = value;
 	};
 	var test_function = function( object, property, value ){
-		AssertNs.deepStrictEqual( Math.round( object[property] ), Math.round( value ) );
+		AssertNS.deepStrictEqual( Math.round( object[property] ), Math.round( value ) );
 	};
-	var tm = new TestNS.TestMatrix( { testContext: t } );
-	tm.addFunction( { name: 'get-function', func: get_function } );
+	/*var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'get-function', func: get_function } );*/
 	var vecs = [
 		//Vector.INDENTITY_VECTOR_1D,
-		Vector.COMPASS_UNIT_VECTORS.NORTHEAST,
+		Vector.COMPASS_UNIT_VECTORS.NORTHEAST.vec2d,
 		Vector.IDENTITY_VECTOR_4D,
 		Vector.IDENTITY_VECTOR_6D
 	];
+	console.log( Vector.COMPASS_ENUM.NORTHEAST );
+	Vector.IDENTITY_VECTOR_6D.scale( 5 )
+	console.log( Vector.IDENTITY_VECTOR_6D);
 	for( const vec of vecs ){
+		console.log( 'Pre-r: ', vec );
 		set_function( vec, 'r', 1 );
 		test_function( vec, 'r', 1 );
+		console.log( `Pre-a: ${vec}` );
 		set_function( vec, 'a', 1 );
 		test_function( vec, 'a', 1 );
+		console.log( `Before ${vec} direction ${vec.direction}` );
 		set_function( vec, 'd', 1 );
-		test_function( vec, 'd', 1 );
+		console.log( `After ${vec} direction ${vec.direction}` );
+		try{
+			test_function( vec, 'd', 1 );
+		} catch(error){
+			return_error = new Error(`for ${vec}: test_function: threw an error: ${error}`);
+			return_error.cause = error;
+			throw return_error;
+		}
 		get_function( vec, 'cartesianAngle' );
 	}
 	var vec2 = Vector.COMPASS_UNIT_VECTORS.NORTHEAST.vec2d;
 	// Dont remember what dse was meant to stand for
-	dse(vec2.area,1)
-	dse(vec2.volume,Number.NaN)
-	dse(vec2.centre,)
-	dse(Vector.COMPASS_UNIT_VECTORS.NORTHEAST.
+	test_function( vec2, 'area', 1 );
+	test_function( vec2, 'volume', Number.NaN );
+	Vector.equal( vec2.centre, Vector.scale( vec2, 0.5 ) );
 } );
 
 // cno-vector.test.js EOF
-

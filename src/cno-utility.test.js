@@ -35,7 +35,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 	import DefaultExport from './cno-utility.js';
 	import * as NamespaceExport from './cno-utility.js';
-	import { errorExpected } from './cno-utility.js';
+	import { errorExpected, SORT_FUNCTIONS } from './cno-utility.js';
 	//## Standard
 	//## External
 //# Constants
@@ -241,6 +241,35 @@ TestNS.test('otherUtilityFunctions', async function( t ){
 			if( DefaultExport.isDefined(item) ) console.log( "%d is defined", index );
 		}
 	); 
+} );
+TestNS.test( 'sort_functions', async function( t ){
+	const test_function = function( sort_functions_object ){
+		var return_error = null;
+		var unsorted_array = [ 1, -2, 0, 2, -1 ];
+		unsorted_array.sort( sort_functions_object.LOWEST_FIRST_FUNCTION );
+		AssertNS.assertObjectsQuantitativelyEqual( unsorted_array, [ -2, -1, 0, 1, 2 ] );
+		unsorted_array.sort( sort_functions_object.HIGHEST_FIRST_FUNCTION );
+		AssertNS.assertObjectsQuantitativelyEqual( unsorted_array, [ 2, 1, 0, -1, -2 ] );
+		//console.log( unsorted_array );
+		unsorted_array.sort( sort_functions_object.SMALLEST_FIRST_FUNCTION );
+		AssertNS.assertObjectsQuantitativelyEqual( unsorted_array, [ 0, 1, -1, 2, -2 ] );
+		//console.log( unsorted_array );
+		unsorted_array.sort( sort_functions_object.LARGEST_FIRST_FUNCTION );
+		AssertNS.assertObjectsQuantitativelyEqual( unsorted_array, [  2, -2, 1, -1, 0 ] );
+		//console.log( unsorted_array );
+		return true;
+	};
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( 'defaultExport', test_function.bind( null, DefaultExport.SORT_FUNCTIONS ) );
+	tm.addFunction( 'namespaceExport', test_function.bind( null, NamespaceExport.SORT_FUNCTIONS ) );
+	tm.addFunction( 'namedExport', test_function.bind( null, SORT_FUNCTIONS ) );
+	tm.addCondition( { name: 'inlined_test', success: true, debug: true, args: [],
+		expected: true /*( received ) => {
+			console.log( `'expected' received: ${received} `);
+			return true;
+		}*/
+	} );
+	await tm.run();
 } );
 
 // cno-utiliy.test.js EOF

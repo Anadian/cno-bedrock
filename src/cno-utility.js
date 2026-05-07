@@ -41,6 +41,29 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	import _ from 'lodash';
 //# Constants
 const FILENAME = 'cno-utility.js';
+const SORT_FUNCTIONS = {};
+Object.defineProperties( SORT_FUNCTIONS, {
+	LOWEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return a - b;
+		}
+	},
+	HIGHEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return b - a;
+		}
+	},
+	SMALLEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return Math.abs(a) - Math.abs(b);
+		}
+	},
+	LARGEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return Math.abs(b) - Math.abs(a);
+		}
+	}
+} );
 //## Errors
 
 //# Global Variables
@@ -603,6 +626,10 @@ function removeFromArrayAt( array, index ){
 
 const NAMESPACE = {};
 Object.defineProperties( NAMESPACE, {
+	SORT_FUNCTIONS: {
+		value: SORT_FUNCTIONS,
+		enumerable: true
+	},
 	annotateThis: {
 		value: annotateThis,
 		enumerable: true
@@ -661,7 +688,7 @@ Object.defineProperties( NAMESPACE, {
 	},
 } );
 
-export { NAMESPACE as default, annotateThis, inspThis, getAnnotatedObject, isStrictlyNotEqual, isNullOrEmpty, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, formatObject, errorExpected, removeFromArrayAt };
+export { NAMESPACE as default, SORT_FUNCTIONS, annotateThis, inspThis, getAnnotatedObject, isStrictlyNotEqual, isNullOrEmpty, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, formatObject, errorExpected, removeFromArrayAt };
 
 // cno-utility.js EOF
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
 # [cno-constants.js](src/cno-constants.js)
-> Standard mathematical constants.
+> Standard numeric and mathematical constants.
 
 Author: Anadian
 

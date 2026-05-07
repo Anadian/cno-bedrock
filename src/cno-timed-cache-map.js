@@ -42,7 +42,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 const FILENAME = 'cno-timed-cache-map.js';
 //## Errors
 
-export function TimedCacheMap( input_options ){
+export default function TimedCacheMap( input_options ){
 	if( !new.target ){
 		return new TimedCacheMap( input_options );
 	}
@@ -63,26 +63,44 @@ export function TimedCacheMap( input_options ){
 			enumerable: true
 		},
 		_map: {
-			value: new options.mapConstructor( options.mapConstructorOptions );
+			value: new options.mapConstructor( options.mapConstructorOptions )
 		}
 	} );
-	for( const key of Object.keys( this._map ) ){
-		Object.defineProperty( this, key, this._map.key );
+	/*this.get = function(){
+		console.log( 'this.get' );
+	};*/
+	console.log( "%o", Map.prototype );
+	const prop_names = Object.getOwnPropertyNames( Map.prototype );
+	for( const key of prop_names ){
+		const prop_type = typeof( this._map[key] );
+		console.log( 'key: %s:%s', key, prop_type );
+		if( prop_type === 'function' ){
+			Object.defineProperty( this, key, { value: Map.prototype[key].bind( this._map ) } );
+		} else{
+			Object.defineProperty( this, key, { get(){ return this._map[key]; } } );
+		}
 	}
 	annotateThis.call( this );
 	return this;
 }
 TimedCacheMap.prototype.get = function( key ){
+	console.log( 'TimedCacheMap.prototype.get' );
 	var _return = this._map.get( key );
 	this.accessed = getNowISO();
 	return _return;
 }
 TimedCacheMap.prototype.set = function( key, value ){
-	this._map.set( key, value );
+	var _return = this._map.set( key, value );
 	this.updated = getNowISO();
 	return _return;
 }
 
+var tcm = new TimedCacheMap();
+tcm.set( 'a', 1 );
+console.log( 'tcm.get: %d', tcm.get( 'a' ) );
+console.log( 'tcm: %s', tcm.insp( { showHidden: true } ) );
+console.log( tcm.size );
+console.log( "%o", TimedCacheMap.prototype );
 
 //export { NAMESPACE as default, getHJSONFromPath, getHJSONFromObject, getDirentArrayFromDirectoryPath, TreeItem };
 
