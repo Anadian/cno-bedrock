@@ -69,11 +69,11 @@ export default function TimedCacheMap( input_options ){
 	/*this.get = function(){
 		console.log( 'this.get' );
 	};*/
-	console.log( "%o", Map.prototype );
+	options.logFunction( "%o", Map.prototype );
 	const prop_names = Object.getOwnPropertyNames( Map.prototype );
 	for( const key of prop_names ){
 		const prop_type = typeof( this._map[key] );
-		console.log( 'key: %s:%s', key, prop_type );
+		options.logFunction( 'key: %s:%s', key, prop_type );
 		if( prop_type === 'function' ){
 			Object.defineProperty( this, key, { value: Map.prototype[key].bind( this._map ) } );
 		} else{
@@ -84,7 +84,7 @@ export default function TimedCacheMap( input_options ){
 	return this;
 }
 TimedCacheMap.prototype.get = function( key ){
-	console.log( 'TimedCacheMap.prototype.get' );
+	this.logger?.log( 'TimedCacheMap.prototype.get' );
 	var _return = this._map.get( key );
 	this.accessed = getNowISO();
 	return _return;
@@ -94,15 +94,6 @@ TimedCacheMap.prototype.set = function( key, value ){
 	this.updated = getNowISO();
 	return _return;
 }
-
-var tcm = new TimedCacheMap();
-tcm.set( 'a', 1 );
-console.log( 'tcm.get: %d', tcm.get( 'a' ) );
-console.log( 'tcm: %s', tcm.insp( { showHidden: true } ) );
-console.log( tcm.size );
-console.log( "%o", TimedCacheMap.prototype );
-
-//export { NAMESPACE as default, getHJSONFromPath, getHJSONFromObject, getDirentArrayFromDirectoryPath, TreeItem };
 
 // cno-timed-cache-map.js EOF
 

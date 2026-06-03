@@ -307,12 +307,12 @@ function processAsyncThis( input_options = null ){
 	}
 	return _return;
 }
-function serialiseThis( i\o = null ){
+function serialiseThis( input_object = null ){
 	const DEFAULT_OPTIONS = {
 		recursive: true
 	};
 	var _return = '';
-	var options = deriveOptions.call( this, i\o, DEFAULT_OPTIONS );
+	var options = deriveOptions.call( this, input_object, DEFAULT_OPTIONS );
 	var this_object = {};
 	for( const key of Object.keys( this ) ){
 		if( isDefined( this[key] ) === true ) this_object[key] = this[key];
@@ -320,6 +320,10 @@ function serialiseThis( i\o = null ){
 			if( this.children.length > 0 ){
 				for( const child of this.children ){
 					child.toString();
+				}
+			} // 
+		} // recursive
+	} // for key
 }
 
 function getNameFromPath( input_path = null ){
