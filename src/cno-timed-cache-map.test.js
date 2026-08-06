@@ -34,6 +34,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	import TestNS from './cno-test-matrix.js';
 	import TimedCacheMap from './cno-timed-cache-map.js';
 	//## Standard
+	import { format } from 'node:util';
 	//## External
 
 //# Constants
@@ -43,12 +44,19 @@ const FILENAME = 'cno-timed-cache-map.test.js';
 //# Global Variables
 /**## Functions*/
 TestNS.test( 'usage-test', function( t ){
-	var tcm = new TimedCacheMap( { logFunction: t.diagnostic } );
+	const log_function = function(){
+		const args_array = Array.from( arguments );
+		const message_string = format.apply( null, args_array );
+		t.diagnostic( message_string );
+	};
+	var tcm = new TimedCacheMap( {
+		logFunction: log_function
+	} );
 	tcm.set( 'a', 1 );
-	console.log( 'tcm.get: %d', tcm.get( 'a' ) );
-	console.log( 'tcm: %s', tcm.insp( { showHidden: true } ) );
-	console.log( tcm.size );
-	console.log( "%o", TimedCacheMap.prototype );
+	log_function( 'tcm.get: %d', tcm.get( 'a', ) );
+	log_function( 'tcm: %s', tcm.insp( { showHidden: true } ) );
+	log_function( tcm.size );
+	log_function( "%o", TimedCacheMap.prototype );
 } );
 
 // cno-timed-cache-map.test.js EOF

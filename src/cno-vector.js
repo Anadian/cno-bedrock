@@ -45,7 +45,7 @@ const FILENAME = 'cno-vector.js';
 #### Parametres
 | name | type | description |
 | --- | --- | --- |
-| options | object? | Additional options to pass to the smart constructor. |
+| input_options | object? | Additional options to pass to the smart constructor. |
 
 ##### Options Properties
 | name | type | description |
@@ -53,11 +53,13 @@ const FILENAME = 'cno-vector.js';
 | packageMeta | PackageMeta? | An instance of [simple-package-meta](https://github.com/Anadian/simple-package-meta) to be used by this instance and any subclasses initialised along with it. |
 | logger | object? | The logger to be used by this instance. |
 | config | ConfigManager? | The [cno-config-manager] instance to be used by the created instance. |
+| dimensions | number? | Create the Vector with this many dimensions filled with `defaultValue` [default: 1] |
+| defaultValue | number? | The default value to fill the vector with [default: 0] |
 
 #### Throws
 | code | type | condition |
 | --- | --- | --- |
-| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if `options` is neither an object nor `null` |
+| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if `input_options` is neither an object nor `null` |
 
 #### History
 | version | change |
@@ -65,12 +67,16 @@ const FILENAME = 'cno-vector.js';
 | 0.1.1 | Use `new.target`. |
 | 0.0.0 | Introduced |
 */
-export default function Vector( options ){
+export default function Vector( input_options ){
 	if( !new.target ){
 		var argArr = Array.from( arguments );
 		return ( new Vector( ...argArr ) );
 	}
 	const FUNCTION_NAME = 'Vector';
+	const DEFAULT_OPTIONS = {
+		dimensions: 1,
+		defaultValue: 0
+	};
 	this.dim = [];
 	Object.defineProperties( this, {
 		//base
@@ -565,20 +571,30 @@ export default function Vector( options ){
 			}
 		},
 	} );
-	if( Array.isArray( options ) === true ){
-		this.dim = options;
-	} else{
-		if( typeof(options) === 'number' ){
-			this.dim.push(options);
-			for( var i = 1; i < arguments.length; i++ ){
-				this.dim.push( arguments[i] );
+	var options = null;
+	if( arguments.length === 1 ){
+		if( Vector.isVector( input_options ) === true ){
+			this.dim = [ ...input_options.dim ];
+		} else if( Array.isArray( input_options ) === true ){
+			this.dim = input_options;
+		} else if( typeof(input_options) === 'number' ){
+			AssertNS.assert( input_options > 0 );
+			AssertNS.assert( input_options < Number.MAX_SAFE_INTEGER );
+			for( var i = 0; i < input_options; i++ ){
+				this.dim.push( 0 );
 			}
 		} else{
-			for( const key of Object.keys(options) ){
-				this[key] = options[key];
-			}
+			options = deriveOptions( input_options, DEFAULT_OPTIONS );
+		}
+	} else{
+		for( var i = 0; i < arguments.length; i++ ){
+			AssertNS.deepStrictEqual( typeof( arguments[i] ), 'number', 'Multiple parametres given but some are not numbers.' );
+			this.dim.push( arguments[i] );
 		}
 	}
+	/*for( const key of Object.keys(options) ){
+		this[key] = options[key];
+	}*/
 	for( const key of Object.keys(this.dim) ){
 		if( typeof(this.dim[key]) === 'function' ) this[key] = this.dim[key].bind( this.dim ); //Inherit array methods onto Vector
 	}
@@ -848,7 +864,12 @@ for( var i = 1; i <= 6; i++ ){
 		get(){ return new Vector( origin ); }
 	} );
 	Object.defineProperty( Vector, `IDENTITY_VECTOR_${i}D`, {
-		get(){ return new Vector( identity ); }
+		get(){
+			console.log( `Vector.IDENTITY_VECTOR_${i}D:get` ); 
+			var _return = new Vector( identity );
+			console.log( identity, _return );
+			return _return;
+		}
 	} );
 	console.log( `for ${i}: ${Vector[`ORIGIN_ARRAY_${i}D`]} ${Vector[`IDENTITY_ARRAY_${i}D`]} ${Vector[`ORIGIN_VECTOR_${i}D`]} ${Vector[`IDENTITY_VECTOR_${i}D`]}`);
 }
@@ -951,3 +972,22 @@ Vector.equal = function( vecA, vecB ){
 	}
 	return _return;
 }
+Vector.assertEqual = function( vecA, vecB ){
+	var _return = Vector.equal( vecA, vecB );
+	var return_error = null;
+	if( _return = false ){
+		return_error = new Error( `vecA (${vecA}) is not equal to vecB (${vecB})` );
+		console.error( return_error );
+		throw return_error;
+	}
+	return _return;
+}
+Vector.originFromDimensions = function( dimensions = 1 ){
+	var _return = new Vector( dimensions );
+	return _return;
+}
+Vector.identityFromDimensions = function( dimensions = 1 ){
+	var _return = new Vector( { dimensions: dimensions, defaultValue: 1 } );
+	return _return;
+}
+

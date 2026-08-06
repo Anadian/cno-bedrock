@@ -133,9 +133,11 @@ TestNS.test( 'set-get', async function( t ){
 	}
 } );
 TestNS.test( 'get', async function( t ){
-	console.log( 'NORTHEAST: ', Vector.COMPASS_UNIT_VECTORS.NORTHEAST );
-	console.log( 'IDENTITY4D: ', Vector.IDENTITY_VECTOR_4D );
-	console.log( 'IDENTITY6D: ', Vector.IDENTITY_VECTOR_6D );
+	console.log( 'Vector.test.get NORTHEAST: ', Vector.COMPASS_UNIT_VECTORS.NORTHEAST );
+	console.log( 'Vector.test.get IDENTITY4D: ', Vector.IDENTITY_VECTOR_4D );
+	Vector.assertEqual( Vector.IDENTITY_VECTOR_4D, new Vector( [ 1, 1, 1, 1 ] ) );
+	console.log( 'Vector.test.get IDENTITY6D: ', Vector.IDENTITY_VECTOR_6D );
+	Vector.assertEqual( Vector.IDENTITY_VECTOR_6D, new Vector( [ 1, 1, 1, 1, 1, 1 ] ) );
 	var return_error;
 	var get_function = function( object, property ){
 		return object[property];
@@ -149,14 +151,15 @@ TestNS.test( 'get', async function( t ){
 	/*var tm = new TestNS.TestMatrix( { testContext: t } );
 	tm.addFunction( { name: 'get-function', func: get_function } );*/
 	var vecs = [
-		//Vector.INDENTITY_VECTOR_1D,
 		Vector.COMPASS_UNIT_VECTORS.NORTHEAST.vec2d,
 		Vector.IDENTITY_VECTOR_4D,
 		Vector.IDENTITY_VECTOR_6D
 	];
-	console.log( Vector.COMPASS_ENUM.NORTHEAST );
+	console.log( 'Vector.test.get Vector.COMPASS_ENUM.NORTHEAST:', Vector.COMPASS_ENUM.NORTHEAST );
+	AssertNS.deepStrictEqual( Vector.COMPASS_ENUM.NORTHEAST, -1 );
 	Vector.IDENTITY_VECTOR_6D.scale( 5 )
-	console.log( Vector.IDENTITY_VECTOR_6D);
+	Vector.assertEqual( Vector.IDENTITY_VECTOR_6D, new Vector( [ 5, 5, 5, 5, 5, 5 ] ) );
+	console.log( 'Vector.test.get Vector.IDENTITY_VECTOR_6D:', Vector.IDENTITY_VECTOR_6D);
 	for( const vec of vecs ){
 		console.log( 'Pre-r: ', vec );
 		set_function( vec, 'r', 1 );

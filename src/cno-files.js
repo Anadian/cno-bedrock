@@ -32,6 +32,8 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	//## Internal
 	import deriveOptions from './cno-options.js';
 	import { getSHA256FromFilePath, getBase16FromBuffer, getBase64FromBuffer } from './cno-bytes.js';
+	import { getNowISO } from './cno-time.js';
+	import { isDefined, isStrictlyNotEqual } from './cno-utility.js';
 	//## Standard
 	import FSNS from 'node:fs/promises';
 	import PathNS from 'node:path';
@@ -159,7 +161,7 @@ function getDirentArrayFromDirectoryPath( path = '' ){
 }
 function getUnixTypeFromStatObject( stat_object ){
 	var _return = '';
-	switch( ( stat_object.mode & FSNS.cosntants.S_IFMT ) ){
+	switch( ( stat_object.mode & FSNS.constants.S_IFMT ) ){
 		case FSNS.constants.S_IFIFO: _return = 'fifo'; break;
 		case FSNS.constants.S_IFCHR: _return = 'character-device'; break;
 		case FSNS.constants.S_IFDIR: _return = 'directory'; break;
@@ -521,7 +523,6 @@ function TreeItem( input_options ){
 			}
 		}
 	} );
-	this.parentItem ??= null;
 	if( isDefined( input_options.direntObject ) ) this.direntObject = input_options.direntObject;
 	if( isStrictlyNotEqual( input_options.relativePath, '' ) ) this.relativePath = input_options.relativePath; 
 	else if( isStrictlyNotEqual( input_options.path, '' ) ) this.relativePath = input_options.path;

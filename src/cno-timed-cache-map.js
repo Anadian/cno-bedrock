@@ -33,10 +33,8 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	import deriveOptions from './cno-options.js';
 	import { annotateThis } from './cno-utility.js';
 	import { getNowISO } from './cno-time.js';
-	//import { getSHA256FromFilePath, getBase16FromBuffer, getBase64FromBuffer } from './cno-bytes.js';
 	//## Standard
 	//## External
-	import HJSON from 'hjson';
 
 //# Constants
 const FILENAME = 'cno-timed-cache-map.js';
