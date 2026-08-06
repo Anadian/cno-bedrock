@@ -31,6 +31,8 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import { TAU, PI, DEG_TO_RAD, RAD_TO_DEG, normalisePolarAngle } from './cno-math.js';
+	import AssertNS from './cno-assert.js';
+	import deriveOptions from './cno-options.js';
 	//## Standard
 	//## External
 //# Constants
@@ -228,7 +230,9 @@ export default function Vector( input_options ){
 				if( this.length >= 5 ){
 					this.dim[5] = value;
 				} else{
+					console.log( `Vector:d:set before ${this.direction} value ${value}` );
 					this.direction = value;
+					console.log( `Vector:d:set after ${this.direction}` );
 				}
 			}
 		},
@@ -372,7 +376,11 @@ export default function Vector( input_options ){
 		},
 		direction: {
 			get(){ return this.angleDegreesNorthClockwise; },
-			set( value ){ this.angleDegreesNorthClockwise = value; }
+			set( value ){
+				console.log( `Vector:direction:set before=${this.angleDegreesNorthClockwise} value=${value}` );
+				this.angleDegreesNorthClockwise = value;
+				console.log( `Vector:direction:set after=${this.angleDegreesNorthClockwise}` );
+			}
 		},
 		g: {
 			get(){ return this.y; },
@@ -542,8 +550,12 @@ export default function Vector( input_options ){
 				return Math.atan2( this.y, this.x );
 			},
 			set( value ){
-				this.x = this.radius * Math.cos( value );
-				this.y = this.radius * Math.sin( value );
+				var radius = this.radius;
+				console.log( `Vector:angleRadiansEastAnti:set before x=${this.x} y=${this.y} radius=${radius} value=${value}` );
+				this.x = radius * Math.cos( value );
+				console.log( `Vector:angleRadiansEastAnti:set during x=${this.x} y=${this.y} radius=${radius} value=${value}` );
+				this.y = radius * Math.sin( value );
+				console.log( `Vector:angleRadiansEastAnti:set after x=${this.x} y=${this.y} radius=${radius} value=${value}` );
 			}
 		},
 		angleRadiansNorthClockwise: {
@@ -551,7 +563,9 @@ export default function Vector( input_options ){
 				return Math.atan2( this.x, this.y );
 			},
 			set( value ){
+				console.log( `Vector:angleRadiansNorthClockwise:set before=${this.angleRadiansEastAnti} TAU=${TAU} value=${value} difference=${TAU - value}` );
 				this.angleRadiansEastAnti = TAU - value;
+				console.log( `Vector:angleRadiansNorthClockwise:set after=${this.angleRadiansEastAnti} TAU=${TAU} value=${value} difference=${TAU - value}` );
 			}
 		},
 		angleDegreesEastAnti: {
@@ -567,9 +581,11 @@ export default function Vector( input_options ){
 				return normalisePolarAngle( TAU - this.angleDegreesEastAnti );
 			},
 			set( value ){
+				console.log( `Vector:angleDegreesNorthClockwise:set before=${this.angleRadiansNorthClockwise} value=${value * DEG_TO_RAD}` );
 				this.angleRadiansNorthClockwise = value * DEG_TO_RAD;
+				console.log( `Vector:angleDegreesNorthClockwise:set after=${this.angleRadiansNorthClockwise}` );
 			}
-		},
+		}
 	} );
 	var options = null;
 	if( arguments.length === 1 ){
@@ -578,13 +594,18 @@ export default function Vector( input_options ){
 		} else if( Array.isArray( input_options ) === true ){
 			this.dim = input_options;
 		} else if( typeof(input_options) === 'number' ){
-			AssertNS.assert( input_options > 0 );
-			AssertNS.assert( input_options < Number.MAX_SAFE_INTEGER );
+			AssertNS.assertGreaterThan( input_options, 0 );
+			AssertNS.assertLessThan( input_options, Number.MAX_SAFE_INTEGER );
 			for( var i = 0; i < input_options; i++ ){
 				this.dim.push( 0 );
 			}
 		} else{
 			options = deriveOptions( input_options, DEFAULT_OPTIONS );
+			AssertNS.assertGreaterThan( options.dimensions, 0 );
+			AssertNS.assertLessThan( options.dimensions, Number.MAX_SAFE_INTEGER );
+			for( var i = 0; i < options.dimensions; i++ ){
+				this.dim.push( options.defaultValue );
+			}
 		}
 	} else{
 		for( var i = 0; i < arguments.length; i++ ){
@@ -846,34 +867,12 @@ Object.defineProperties( Vector, {
 		}
 	}*/
 } );
-// Generate static constants
-for( var i = 1; i <= 6; i++ ){
-	var origin = [];
-	var identity = [];
-	for( var j = 0; j < i; j++ ){
-		origin.push( 0 );
-		identity.push( 1 );
-	}
-	Object.defineProperty( Vector, `ORIGIN_ARRAY_${i}D`, {
-		get(){ return [ ...origin ]; }
-	} );
-	Object.defineProperty( Vector, `IDENTITY_ARRAY_${i}D`, {
-		get(){ return [ ...identity ]; }
-	} );
-	Object.defineProperty( Vector, `ORIGIN_VECTOR_${i}D`, {
-		get(){ return new Vector( origin ); }
-	} );
-	Object.defineProperty( Vector, `IDENTITY_VECTOR_${i}D`, {
-		get(){
-			console.log( `Vector.IDENTITY_VECTOR_${i}D:get` ); 
-			var _return = new Vector( identity );
-			console.log( identity, _return );
-			return _return;
-		}
-	} );
-	console.log( `for ${i}: ${Vector[`ORIGIN_ARRAY_${i}D`]} ${Vector[`IDENTITY_ARRAY_${i}D`]} ${Vector[`ORIGIN_VECTOR_${i}D`]} ${Vector[`IDENTITY_VECTOR_${i}D`]}`);
-}
 // Vector static methods
+Vector.isVector = function( vec ){
+	var _return = false;
+	if( vec instanceof Vector ) _return = true;
+	return _return;
+}
 Vector.add = function( vecA, vecB ){
 	var arr = [];
 	const limit = Math.min( vecA.dim.length, vecB.dim.length );
@@ -991,3 +990,40 @@ Vector.identityFromDimensions = function( dimensions = 1 ){
 	return _return;
 }
 
+// Generate static constants doesn't work
+for( var i = 1; i <= 6; i++ ){
+	var dimensions = i;
+	var origin = [];
+	var identity = [];
+	for( var j = 0; j < dimensions; j++ ){
+		origin.push( 0 );
+		identity.push( 1 );
+	}
+	Object.defineProperty( Vector, `ORIGIN_ARRAY_${dimensions}D`, {
+		get(){ return [ ...origin ]; }
+	} );
+	Object.defineProperty( Vector, `IDENTITY_ARRAY_${dimensions}D`, {
+		get(){ return [ ...identity ]; }
+	} );
+	Object.defineProperty( Vector, `ORIGIN_VECTOR_${dimensions}D`, {
+		get(){
+			console.log( `Vector.ORIGIN_VECTOR_${dimensions}D:get` ); 
+			AssertNS.assertGreaterThan( dimensions, 0 );
+			AssertNS.assertLessThan( dimensions, 7 );
+			var _return = Vector.originFromDimensions( dimensions );
+			console.log( `Vector.ORIGIN_VECTOR_${dimensions}D:get returned ${_return}` );
+			return _return;
+		}
+	} );
+	Object.defineProperty( Vector, `IDENTITY_VECTOR_${dimensions}D`, {
+		get(){
+			console.log( `Vector.IDENTITY_VECTOR_${dimensions}D:get` ); 
+			AssertNS.assertGreaterThan( dimensions, 0 );
+			AssertNS.assertLessThan( dimensions, 7 );
+			var _return = Vector.identityFromDimensions( dimensions );
+			console.log( `Vector.IDENTITY_VECTOR_${dimensions}D:get returned ${_return}` );
+			return _return;
+		}
+	} );
+	console.log( `for ${dimensions}: ${Vector[`ORIGIN_ARRAY_${dimensions}D`]} ${Vector[`IDENTITY_ARRAY_${dimensions}D`]} ${Vector[`ORIGIN_VECTOR_${dimensions}D`]} ${Vector[`IDENTITY_VECTOR_${dimensions}D`]}`);
+}

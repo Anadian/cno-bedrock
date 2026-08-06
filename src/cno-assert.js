@@ -41,6 +41,157 @@ const FILENAME = 'cno-assert.js';
 
 //# Global Variables
 /**## Functions*/
+
+/**
+### assertTruthy
+> Throws if `value` isn't truthy.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| actual | any | The actual value.  |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_ASSERTION_SAMETYPE' | AssertionError | Thrown if `!value`. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.3 | WIP |
+*/
+export function assertTruthy( actual ){
+	// Constants
+	const FUNCTION_NAME = 'assertTruthy';
+	// Variables
+	var return_error = null;
+	var message = '';
+	// Function
+	try{
+		AssertNS( actual );
+	} catch( error ){
+	//if( typeof(actual) !== typeof(expected) ){
+		message = `'actual' (${actual}) is not truthy.`;
+		return_error = new AssertNS.AssertionError( { message: message, actual: actual, expected: true, operator: 'Truthy' } );
+		return_error.code += '_TRUTHY';
+		return_error.cause = error;
+		annotateThis.call( return_error );
+		throw return_error;
+	}
+} // assertTruthy
+/**
+### assertNumber
+> Throws if `value` isn't a number.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| actual | any | The actual value.  |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_ASSERTION_SAMETYPE' | AssertionError | Thrown if `typeof(actual) != 'number'`. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.3 | WIP |
+*/
+export function assertNumber( actual ){
+	// Constants
+	const FUNCTION_NAME = 'assertNumber';
+	// Variables
+	var return_error = null;
+	var message = '';
+	// Function
+	try{
+		AssertNS.deepStrictEqual( typeof(actual), 'number' );
+	} catch( error ){
+	//if( typeof(actual) !== typeof(expected) ){
+		message = `'actual' (${actual}) is not number.`;
+		return_error = new AssertNS.AssertionError( { message: message, actual: actual, expected: true, operator: 'Number' } );
+		return_error.code += '_NUMBER';
+		return_error.cause = error;
+		annotateThis.call( return_error );
+		throw return_error;
+	}
+} // assertNumber
+/**
+### assertLessThan
+> Throws if actual is not less than expected or if either isn't a number.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| actual | any | The actual value.  |
+| expected | any | The expected value.  |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_ASSERTION_SAMETYPE' | AssertionError | Thrown if `actual >= expected`. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.3 | WIP |
+*/
+export function assertLessThan( actual, expected ){
+	// Constants
+	const FUNCTION_NAME = 'assertLessThan';
+	// Variables
+	var return_error = null;
+	var message = '';
+	// Function
+	assertNumber( actual );
+	assertNumber( expected );
+	if( actual >= expected ){
+		message = `'actual' (${actual}) is not less than 'expected' (${expected}).`;
+		return_error = new AssertNS.AssertionError( { message: message, actual: actual, expected: expected, operator: 'LessThan' } );
+		return_error.code += '_LESSTHAN';
+		annotateThis.call( return_error );
+		throw return_error;
+	}
+} // assertLessThan
+/**
+### assertGreaterThan
+> Throws if actual is not greater than expected or if either isn't a number.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| actual | any | The actual value.  |
+| expected | any | The expected value.  |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_ASSERTION_SAMETYPE' | AssertionError | Thrown if `actual <= expected`. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.3 | WIP |
+*/
+export function assertGreaterThan( actual, expected ){
+	// Constants
+	const FUNCTION_NAME = 'assertGreaterThan';
+	// Variables
+	var return_error = null;
+	var message = '';
+	// Function
+	assertNumber( actual );
+	assertNumber( expected );
+	if( actual <= expected ){
+		message = `'actual' (${actual}) is not greater than 'expected' (${expected}).`;
+		return_error = new AssertNS.AssertionError( { message: message, actual: actual, expected: expected, operator: 'GreaterThan' } );
+		return_error.code += '_GREATERTHAN';
+		annotateThis.call( return_error );
+		throw return_error;
+	}
+} // assertGreaterThan
 /**
 ### assertSameType
 > Throws if actual's type is not the same as expected's, according to a strict `typeof` comparison.
@@ -234,7 +385,7 @@ export function assertIsNullOrEmpty( actual ){
 #### Throws
 | code | type | condition |
 | --- | --- | --- |
-| 'ERR_ASSERTION_STRICTLYNOTEQUAL' | AssertionError | Thrown if actual is not strictly-not-equal (`=!=`) to expected. |
+| 'ERR_ASSERTION_STRICTLYNOTEQUAL' | AssertionError | Thrown if actual is not strictly-not-equal (` != `) && typeof((`) === typeof(`)) to expected. |
 
 #### History
 | version | change |
@@ -461,6 +612,22 @@ export function assertIsMap( actual ){
 
 const NAMESPACE = { ...AssertNS };
 Object.defineProperties( NAMESPACE, {
+	assertTruthy: {
+		value: assertTruthy,
+		enumerable: true
+	},
+	assertNumber: {
+		value: assertNumber,
+		enumerable: true
+	},
+	assertLessThan: {
+		value: assertLessThan,
+		enumerable: true
+	},
+	assertGreaterThan: {
+		value: assertGreaterThan,
+		enumerable: true
+	},
 	assertSameType: {
 		value: assertSameType,
 		enumerable: true
