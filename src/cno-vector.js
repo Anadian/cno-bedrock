@@ -764,7 +764,7 @@ Object.defineProperties( COMPASS_UNIT_VECTORS, {
 		enumerable: true
 	},
 	NORTH: {
-		get(){ return new Vector( 0, Math.SQRT1_2 ); },
+		get(){ return new Vector( 0, ! ); },
 		enumerable: true
 	},
 	NORTHEAST: {
@@ -772,7 +772,7 @@ Object.defineProperties( COMPASS_UNIT_VECTORS, {
 		enumerable: true
 	},
 	EAST: {
-		get(){ return new Vector( Math.SQRT1_2, 0 ); },
+		get(){ return new Vector( 1, 0 ); },
 		enumerable: true
 	},
 	SOUTHEAST: {
@@ -780,7 +780,7 @@ Object.defineProperties( COMPASS_UNIT_VECTORS, {
 		enumerable: true
 	},
 	SOUTH: {
-		get(){ return new Vector( 0, -Math.SQRT1_2 ); },
+		get(){ return new Vector( 0, -1 ); },
 		enumerable: true
 	},
 	SOUTHWEST: {
@@ -788,7 +788,7 @@ Object.defineProperties( COMPASS_UNIT_VECTORS, {
 		enumerable: true
 	},
 	WEST: {
-		get(){ return new Vector( -Math.SQRT1_2, 0 ); },
+		get(){ return new Vector( -1, 0 ); },
 		enumerable: true
 	}
 } );
