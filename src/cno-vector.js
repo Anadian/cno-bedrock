@@ -30,7 +30,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import { TAU, PI, DEG_TO_RAD, RAD_TO_DEG, normalisePolarAngle } from './cno-math.js';
+	import { TAU, PI, HALF_PI, QUARTER_PI, DEG_TO_RAD, RAD_TO_DEG, overflow, normalisePolarAngle } from './cno-math.js';
 	import AssertNS from './cno-assert.js';
 	import deriveOptions from './cno-options.js';
 	//## Standard
@@ -563,9 +563,10 @@ export default function Vector( input_options ){
 				return Math.atan2( this.x, this.y );
 			},
 			set( value ){
-				console.log( `Vector:angleRadiansNorthClockwise:set before=${this.angleRadiansEastAnti} TAU=${TAU} value=${value} difference=${TAU - value}` );
-				this.angleRadiansEastAnti = TAU - value;
-				console.log( `Vector:angleRadiansNorthClockwise:set after=${this.angleRadiansEastAnti} TAU=${TAU} value=${value} difference=${TAU - value}` );
+				var normalised_value = overflow( HALF_PI - value, 0, TAU );
+				console.log( `Vector:angleRadiansNorthClockwise:set before=${this.angleRadiansEastAnti} value=${value} normalised=${normalised_value}` );
+				this.angleRadiansEastAnti = normalised_value;
+				console.log( `Vector:angleRadiansNorthClockwise:set after=${this.angleRadiansEastAnti}` );
 			}
 		},
 		angleDegreesEastAnti: {
@@ -573,15 +574,18 @@ export default function Vector( input_options ){
 				return this.angleRadiansEastAnti * RAD_TO_DEG;
 			},
 			set( value ){
+				console.log( `Vector:angleDegreesEastAnti:set before=${this.angleDegreesEastAnti} degrees=${value} radians=${value * DEG_TO_RAD}` );
 				this.angleRadiansEastAnti = value * DEG_TO_RAD;
+				console.log( `Vector:angleDegreesEastAnti:set after=${this.angleDegreesEastAnti}` );
 			}
 		},
 		angleDegreesNorthClockwise: {
 			get(){
-				return normalisePolarAngle( TAU - this.angleDegreesEastAnti );
+				//return normalisePolarAngle( 450/*(360+90)*/ - this.angleDegreesEastAnti );
+				return this.angleRadiansNorthClockwise * RAD_TO_DEG;
 			},
 			set( value ){
-				console.log( `Vector:angleDegreesNorthClockwise:set before=${this.angleRadiansNorthClockwise} value=${value * DEG_TO_RAD}` );
+				console.log( `Vector:angleDegreesNorthClockwise:set before=${this.angleRadiansNorthClockwise} degrees=${value} radians=${value * DEG_TO_RAD}` );
 				this.angleRadiansNorthClockwise = value * DEG_TO_RAD;
 				console.log( `Vector:angleDegreesNorthClockwise:set after=${this.angleRadiansNorthClockwise}` );
 			}
@@ -764,7 +768,7 @@ Object.defineProperties( COMPASS_UNIT_VECTORS, {
 		enumerable: true
 	},
 	NORTH: {
-		get(){ return new Vector( 0, ! ); },
+		get(){ return new Vector( 0, 1 ); },
 		enumerable: true
 	},
 	NORTHEAST: {

@@ -38,6 +38,7 @@ const FILENAME = 'cno-constants.js';
 
 export const PI = 3.14159265358979323;
 export const HALF_PI = PI / 2;
+export const QUARTER_PI = PI / 4;
 export const TAU = MathJS.tau || ( 2 * PI );
 export const E = MathJS.E || 2.718281828459045;
 export const PHI = MathJS.phi || 1.618033988749895;
@@ -58,6 +59,10 @@ Object.defineProperties( NAMESPACE, {
 	},
 	HALF_PI: {
 		value: HALF_PI,
+		enumerable: true
+	},
+	QUARTER_PI: {
+		value: QUARTER_PI,
 		enumerable: true
 	},
 	TAU: {
