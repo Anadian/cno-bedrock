@@ -82,7 +82,7 @@ export default function TimedCacheMap( input_options ){
 	return this;
 }
 TimedCacheMap.prototype.get = function( key ){
-	this.logger?.log( 'TimedCacheMap.prototype.get' );
+	this?.logger?.log( 'TimedCacheMap.prototype.get' );
 	var _return = this._map.get( key );
 	this.accessed = getNowISO();
 	return _return;

@@ -104,12 +104,12 @@ function getBase16FromBuffer( input_buffer, input_options = {} ){
 		// Function
 		base16_string = input_buffer.toString( 'hex' );
 		if( options.uppercase === true ){
-			base16_string = base16_string.toUppercase();
+			base16_string = base16_string.toUpperCase();
 		}
 		if( options.space === true ){
-			base16_string = base16_string.replaceAll( /([0-9A-Fa-f]{2})/g, "$1 " );
+			base16_string = base16_string.replaceAll( /([0-9A-Fa-f]{2})/g, "$1 " ).trimEnd();
 		}
-		if( options.padding === true ){
+		if( options.prefix === true ){
 			if( options.uppercase === true ){
 				base16_string = 'F' + base16_string;
 			} else{

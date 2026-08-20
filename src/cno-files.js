@@ -369,12 +369,12 @@ function getDirectoryFromPath( input_path = null ){
 		throw return_error;
 	}
 	return _return;
-} // getNameFromPath
+} // getDirectoryFromPath
 function TreeItem( input_options ){
 	if( !new.target ){
 		return new TreeItem( input_options );
 	}
-	var cache = {};
+	/*var cache = {};
 	Object.defineProperties( cache, {
 		created: {
 			value: getNowISO()
@@ -415,10 +415,10 @@ function TreeItem( input_options ){
 			value: null,
 			writable: true
 		}
-	} );
+	} );*/
 	Object.defineProperties( this, {
 		_cache: {
-			value: cache,
+			value: new TimedCacheMap(),
 			writable: true
 		},
 		name: {
@@ -1062,6 +1062,46 @@ function dirstat( input_options = null ){
 	return _return;
 } // dirstat
 
+/**
+### AmEntryModule
+> Returns a promise which resolves to `true` if the current module, as in `import.meta.url`, is being executed directly from the commandline. Handles symlinks and [npx invoctions](https://stackoverflow.com/a/71925565) as well.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| input_options | object | \[Reserved\] Additional runtime options. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| Promise<boolean> | A promise which resolves to `true` if the module specified by `import.meta.url` matches the one specified by `realpath( process.argv[1] )`. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_INVALID_ARG_TYPE' | TypeError | \[Reserved\] Thrown if a given argument isn't of the correct type. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.0.4 | WIP |
+*/
+function AmEntryModule(){
+	const argv1_path = process.argv[1];
+	var return_error = null;
+	var _return = FSNS.realpath( argv1_path, 'utf8' ).then(
+		( real_path ) => {
+			var real_url = URLNS.pathToFileURL( real_path );
+			return ( import.meta.url === real_url.href );
+		},
+		( error ) => {
+			return_error = new Error( `Caught an error when calling realpath with path=${argv1_path}: ${error}`, { cause: error } );
+			throw return_error;
+		}
+	);
+	return _return;
+}
+
 const NAMESPACE = {};
 Object.defineProperties( NAMESPACE, {
 	fs: {
@@ -1167,6 +1207,12 @@ Object.defineProperties( NAMESPACE, {
 } );
 
 export { NAMESPACE as default, getHJSONFromPath, getHJSONFromObject, getDirentArrayFromDirectoryPath, TreeItem };
+
+// Main
+if( await AmEntryModule() === true ){
+
+}
+
 
 // cno-files.js EOF
 
