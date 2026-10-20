@@ -31,6 +31,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import TimedCacheMap from './cno-timed-cache-map.js';
+	import deriveOptions from './cno-options.js';
 	import { annotateThis, removeFromArrayAt, isDefined } from './cno-utility.js';
 	import { assertInstanceof, assertTruthy } from './cno-assert.js'
 	//## Standard
@@ -80,18 +81,18 @@ export default function Tree( input_options ){
 		childrenArray: {
 			enumerable: true,
 			get(){
-				console.log( 'childrenArray:get' );
 				return this._cache.get( 'childrenArray' );
 			},
 			set( value ){
-				console.log( 'childrenArray:set' );
 				return this._cache.set( 'childrenArray', value );
 			}
 		}
 	} );
 	if( isDefined( input_options ) ){
 		for( const key of Object.keys( input_options ) ){
-			this[key] = input_options[key];
+			if( !( key in this ) ){ // Don't overwrite the properties defined above (`_cache`, `parentObject`, etc)
+				this[key] = input_options[key];
+			}
 		}
 	}
 	this.parentObject = input_options?.parentObject;
@@ -102,34 +103,58 @@ export default function Tree( input_options ){
 	return this;
 }
 
+/**
+### Tree.assertTree
+> Throws if the given object isn't a structurally-valid [Tree](#tree) node: an instance of `Tree` with a `childrenArray` and, if `previousObject`/`nextObject` are defined, instances of `Tree`.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| input_object | object | The object to check. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_ASSERTION_INSTANCEOF' | AssertionError | Thrown if `input_object` isn't an instance of `Tree`. |
+| 'ERR_ASSERTION_TRUTHY' | AssertionError | Thrown if `input_object.childrenArray` isn't an array. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.1 | WIP |
+*/
 Tree.assertTree = function( input_object ){
 	var errors_array = [];
 	var return_error = null;
 	try{
 		assertInstanceof( input_object, Tree );
 	} catch(error){
-		return_error = new Error(`input_object not an instance of Tree: ${error.insp()}`);
+		return_error = new Error(`input_object not an instance of Tree: ${error?.insp?.() ?? error}`);
 		return_error.cause = error;
 		errors_array.push( return_error );
 	}
 	try{
-		assertTruthy( isDefined( input_object.previousObject ) );
+		if( isDefined( input_object?.previousObject ) ){
+			assertInstanceof( input_object.previousObject, Tree );
+		}
 	} catch(error){
-		return_error = new Error(`assertTruthy( isDefined( input_object.previousObject ) ) threw an error: ${error.insp()}`);
+		return_error = new Error(`previousObject is defined but not an instance of Tree: ${error?.insp?.() ?? error}`);
 		return_error.cause = error;
 		errors_array.push( return_error );
 	}
 	try{
-		assertTruthy( isDefined( input_object.nextObject ) );
+		if( isDefined( input_object?.nextObject ) ){
+			assertInstanceof( input_object.nextObject, Tree );
+		}
 	} catch(error){
-		return_error = new Error(`assertTruthy(isDefined( input_object.nextObject ) ) threw an error: ${error.insp()}`);
+		return_error = new Error(`nextObject is defined but not an instance of Tree: ${error?.insp?.() ?? error}`);
 		return_error.cause = error;
 		errors_array.push( return_error );
 	}
 	try{
-		assertTruthy( Array.isArray( input_object.childrenArray ) );
+		assertTruthy( Array.isArray( input_object?.childrenArray ) );
 	} catch(error){
-		return_error = new Error(`assertTruthy(Array.isArray( input_object.childrenArray ) ) threw an error: ${error.insp()}`);
+		return_error = new Error(`assertTruthy(Array.isArray( input_object.childrenArray ) ) threw an error: ${error?.insp?.() ?? error}`);
 		return_error.cause = error;
 		errors_array.push( return_error );
 	}
@@ -149,11 +174,32 @@ Tree.isTree = function( input_object ){
 		Tree.assertTree( input_object );
 	} catch( error ){
 		_return = false;
-		console.error( error );
+		this?.logger?.log( 'Tree.isTree caught error: %o', error );
 	}
 	return _return;
 }
 
+/**
+### Root
+> Root node of a [Tree](#tree); pairs a `Tree` node with a name.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| input_options | object | Run-time options. \[default: {}\] |
+
+##### `options` Properties
+| name | type | default | description |
+| --- | --- | --- | --- |
+| tree | object | null | The root `Tree` node; a new one is created if `null`. |
+| name | string | '[root]' | The name of the root node. |
+| children | Array | null | The children of the root node; a new empty array is used if `null`. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.1 | WIP |
+*/
 function Root( input_options ){
 	if( !new.target ){
 		return new Root( input_options );
@@ -163,7 +209,7 @@ function Root( input_options ){
 		name: '[root]',
 		children: null
 	};
-	var options = deriveOptions( input_options, DEFAULT_OPTIONS );
+	var options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
 	Object.defineProperties( this, {
 		_tree: {
 			value: options.tree ?? new Tree()
@@ -172,7 +218,7 @@ function Root( input_options ){
 			value: options.name
 		},
 		children: {
-			value: options.children ?? null
+			value: options.children ?? []
 		}
 	} );
 	return this;
@@ -230,7 +276,7 @@ Tree.prototype.getChild = function( index ){
 }
 /**
 ### Tree.prototype.addChild
-> Adds the given child object to the node's `childrenArray` and returns the index of the new child.
+> Adds the given child object to the node's `childrenArray`, links it to this node and its siblings, and returns the index of the new child. Anything which isn't already a [Tree](#tree) node is wrapped in one first.
 
 #### Parametres
 | name | type | description |
@@ -249,18 +295,24 @@ Tree.prototype.getChild = function( index ){
 */
 Tree.prototype.addChild = function( child_object ){
 	var child = child_object;
-	if( Tree.isTree( child_object ) ){
-		child = Tree( child );
+	if( !( child instanceof Tree ) ){
+		child = Tree( child_object );
 	}
 	var child_array = this.childrenArray;
-	var _return = child_array.push( child );
+	var previous_object = child_array[child_array.length - 1];
+	// Link the new child into the tree
+	child.parentObject = this;
+	if( isDefined( previous_object ) ){
+		child.previousObject = previous_object;
+		previous_object.nextObject = child;
+	}
+	child_array.push( child );
 	this.childrenArray = child_array;
-	_return--;
-	return _return;
+	return child_array.length - 1;
 }
 /**
 ### Tree.prototype.removeChild
-> Removes the child at the given index from the node's `childrenArray` and returns the new length of the array.
+> Removes the child at the given index from the node's `childrenArray`, unlinks it from its parent and siblings, and returns the new length of the array.
 
 #### Parametres
 | name | type | description |
@@ -279,39 +331,28 @@ Tree.prototype.addChild = function( child_object ){
 */
 Tree.prototype.removeChild = function( index ){
 	var child_array = this.childrenArray;
-	var child = child_array[index];
-	/*var prev_object = null;
-	var next_object = null;
-	var prev = IsDefined( child.previousObject );
-	var next = IsDefined( child.nextObject );
-	if( IsDefined( child.previousObject ) )*/
-	try{
-		console.log( `child=${child.insp()}` );
-		var childs_prev = child?.previousObject;
-		console.log( `childs_prev=${childs_prev.insp()}` );
-		var prevs_next = childs_prev?.nextObject;
-		console.log( `prevs_next=${prevs_next.insp()}` );
-	} catch( error ){
-		cosnole.error( "child=%o error=%o", child, error );
+	if( !Number.isInteger( index ) || index < 0 || index >= child_array.length ){
+		return child_array.length;
 	}
-	//child.previousObject?.nextObject = child?.nextObject;
-	//child.nextObject?.previousObject = child?.previousObject;
+	var child = child_array[index];
+	var previous_object = child?.previousObject;
+	var next_object = child?.nextObject;
+	// Relink the remaining siblings; assignment to an optional-chain is a syntax error, hence the explicit checks.
+	if( isDefined( previous_object ) ){
+		previous_object.nextObject = next_object;
+	}
+	if( isDefined( next_object ) ){
+		next_object.previousObject = previous_object;
+	}
+	if( child instanceof Tree ){
+		child.parentObject = undefined;
+		child.previousObject = undefined;
+		child.nextObject = undefined;
+	}
 	this.childrenArray = removeFromArrayAt( child_array, index );
 	return this.childrenArray.length;
 }
 
-/*var tree = new Tree();
-console.log( "tree.insp: %s", tree.insp( { showHidden: true } ) );
-console.log( "Map.prototype: %o", Map.prototype );
-var child_object = {
-	a:'yo'
-};
-console.log( 'tree.addChild: %d', tree.addChild( child_object ) );
-console.log( 'tree.getChild( 0 ): %o', tree.getChild( 0 ) );
-console.log( 'tree.countChildren(): %d', tree.countChildren );
-console.log( 'tree.removeChild( 0 ): %d', tree.removeChild( 0 ) );
-console.log( 'tree.getChild( 0 ): %o', tree.getChild( 0 ) );
-console.log( 'tree.countChildren(): %d', tree.countChildren );*/
 //## Exports
 /*const NAMESPACE = {};
 Object.defineProperties( NAMESPACE, {

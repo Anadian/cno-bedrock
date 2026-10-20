@@ -30,7 +30,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import { deepStrictEqual } from './cno-assert.js';
+	import { deepStrictEqual, strictEqual } from './cno-assert.js';
 	import TestNS from './cno-test-matrix.js';
 	import Tree from './cno-tree.js';
 	//## Standard
@@ -44,17 +44,36 @@ const FILENAME = 'cno-tree.test.js';
 /**## Functions*/
 TestNS.test( 'usage-test', function( t ){
 	var tree = new Tree();
-	//console.log( "tree.insp: %s", tree.insp( { showHidden: true } ) );
-	//console.log( "Map.prototype: %o", Map.prototype );
+	deepStrictEqual( Tree.isTree( tree ), true );
 	var child_object = {
 		a:'yo'
 	};
-	console.log( 'tree.addChild: %d', tree.addChild( child_object ) );
-	console.log( 'tree.getChild( 0 ): %o', tree.getChild( 0 ) );
-	console.log( 'tree.countChildren(): %d', tree.countChildren() );
-	console.log( 'tree.removeChild( 0 ): %d', tree.removeChild( 0 ) );
-	console.log( 'tree.getChild( 0 ): %o', tree.getChild( 0 ) );
-	console.log( 'tree.countChildren(): %d', tree.countChildren() );
+	deepStrictEqual( tree.addChild( child_object ), 0 );
+	deepStrictEqual( tree.countChildren(), 1 );
+	var child = tree.getChild( 0 );
+	deepStrictEqual( child.a, 'yo' ); // Non-Tree children are wrapped in a node but keep their properties.
+	strictEqual( child.parentObject, tree );
+	deepStrictEqual( Tree.isTree( child ), true );
+	// Sibling linking
+	deepStrictEqual( tree.addChild( { b:'sup' } ), 1 );
+	deepStrictEqual( tree.countChildren(), 2 );
+	strictEqual( tree.getChild( 1 ).previousObject, child );
+	strictEqual( child.nextObject, tree.getChild( 1 ) );
+	// Unlinking
+	deepStrictEqual( tree.removeChild( 0 ), 1 );
+	strictEqual( child.parentObject, undefined );
+	strictEqual( child.nextObject, undefined );
+	strictEqual( tree.getChild( 0 ).previousObject, undefined );
+	deepStrictEqual( tree.getChild( 0 ).b, 'sup' );
+	deepStrictEqual( tree.countChildren(), 1 );
+	// Out-of-range removal is a no-op
+	deepStrictEqual( tree.removeChild( 5 ), 1 );
+	deepStrictEqual( Tree.isTree( {} ), false );
+	deepStrictEqual( Tree.isTree( null ), false );
+	// Root
+	/*var root = new Root();
+	deepStrictEqual( root.name, '[root]' );
+	deepStrictEqual( Tree.isTree( root._tree ), true );*/
 } );
 
 // cno-tree.test.js EOF
