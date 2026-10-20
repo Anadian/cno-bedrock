@@ -421,6 +421,10 @@ function TreeItem( input_options ){
 			value: new TimedCacheMap(),
 			writable: true
 		},
+		_tree: {
+			value: new Tree(),
+			writable: true
+		},
 		name: {
 			value: input_options.name ?? null, //input_options?.direntObject.name ?? getNameFromPath( input_options?.path ),
 			enumerable: true
@@ -429,17 +433,70 @@ function TreeItem( input_options ){
 			value: input_options.parentItem ?? null
 		},	
 		relativePath: {
+			enumerable: true,
 			get(){
-				var _return = this._cache.relativePath;
-				this._cache.accessed = getNowISO();
+				return this._cache.get( 'relativePath' );
+			},
+			set( value ){
+				return this._cache.set( 'relativePath', value );
+			}
+		},
+		absolutePath: {
+			enumerable: true,
+			get(){
+				var _return = this._cache.get( 'absolutePath' );
+				if( isDefined( _return ) === false ){
+					_return = PathNS.resolve( this.relativePath );
+				}
 				return _return;
 			},
 			set( value ){
-				this._cache.relativePath = value;
-				this.absolutePath = PathNS.resolve( this._cache.relativePath );
-			},
-			enumerable: true
+				var _return = this._cache.set( 'absolutePath', value );
+				this.url = URLNS.pathToFileURL( this.absolutePath );
+				return _return;
+			}
 		},
+		url: {
+			enumerable: true,
+			get(){
+				var _return = this._cache.get( 'url' );
+				if( isDefined( _return ) === false ){
+					_return = URLNS.pathToFileURL( this.absolutePath );
+				}
+				return _return;
+			},
+			set( value ){
+				return this._cache.set( 'url', value );
+			}
+		},
+		unixType: {
+			enumerable: true,
+			get(){
+				return this._cache.get( 'unixType' );
+			},
+			set( value ){
+				return this._cache.set( 'unixType', value );
+			}
+		},
+		statObject: {
+			enumerable: true,
+			get(){
+				return this._cache.get( 'statObject' );
+			},
+			set( value ){
+				return this._cache.set( 'statObject', value );
+			}
+		},
+		direntObject: {
+			enumerable: true,
+			get(){
+				return this._cache.get( 'direntObject' );
+			},
+			set( value ){
+				return this._cache.set( 'direntObject', value );
+			}
+		},
+
 		absolutePath: {
 			get(){
 				var _return = this._cache.absolutePath ?? PathNS.resolve( this._cache.relativePath );
@@ -1084,7 +1141,7 @@ function dirstat( input_options = null ){
 #### History
 | version | change |
 | --- | --- |
-| 0.0.4 | WIP |
+| 0.1.1 | WIP |
 */
 function AmEntryModule(){
 	const argv1_path = process.argv[1];

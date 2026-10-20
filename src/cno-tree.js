@@ -31,7 +31,8 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import TimedCacheMap from './cno-timed-cache-map.js';
-	import { annotateThis, removeFromArrayAt } from './cno-utility.js';
+	import { annotateThis, removeFromArrayAt, isDefined } from './cno-utility.js';
+	import { assertInstanceof, assertTruthy } from './cno-assert.js'
 	//## Standard
 	//## External
 
@@ -88,6 +89,11 @@ export default function Tree( input_options ){
 			}
 		}
 	} );
+	if( isDefined( input_options ) ){
+		for( const key of Object.keys( input_options ) ){
+			this[key] = input_options[key];
+		}
+	}
 	this.parentObject = input_options?.parentObject;
 	this.previousObject = input_options?.previousObject;
 	this.nextObject = input_options?.nextObject;
@@ -95,6 +101,83 @@ export default function Tree( input_options ){
 	annotateThis.call( this );
 	return this;
 }
+
+Tree.assertTree = function( input_object ){
+	var errors_array = [];
+	var return_error = null;
+	try{
+		assertInstanceof( input_object, Tree );
+	} catch(error){
+		return_error = new Error(`input_object not an instance of Tree: ${error.insp()}`);
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	try{
+		assertTruthy( isDefined( input_object.previousObject ) );
+	} catch(error){
+		return_error = new Error(`assertTruthy( isDefined( input_object.previousObject ) ) threw an error: ${error.insp()}`);
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	try{
+		assertTruthy( isDefined( input_object.nextObject ) );
+	} catch(error){
+		return_error = new Error(`assertTruthy(isDefined( input_object.nextObject ) ) threw an error: ${error.insp()}`);
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	try{
+		assertTruthy( Array.isArray( input_object.childrenArray ) );
+	} catch(error){
+		return_error = new Error(`assertTruthy(Array.isArray( input_object.childrenArray ) ) threw an error: ${error.insp()}`);
+		return_error.cause = error;
+		errors_array.push( return_error );
+	}
+	// Return
+	if( errors_array.length > 1 ){
+		return_error = new AggregateError( errors_array );
+		throw return_error;
+	} else if( errors_array.length === 1 ) /* c8 ignore start */{
+		return_error = errors_array[0];
+		throw return_error;
+	} /* c8 ignore stop */
+} // Tree.assertTree
+
+Tree.isTree = function( input_object ){
+	var _return = true;
+	try{
+		Tree.assertTree( input_object );
+	} catch( error ){
+		_return = false;
+		console.error( error );
+	}
+	return _return;
+}
+
+function Root( input_options ){
+	if( !new.target ){
+		return new Root( input_options );
+	}
+	const DEFAULT_OPTIONS = {
+		tree: null,
+		name: '[root]',
+		children: null
+	};
+	var options = deriveOptions( input_options, DEFAULT_OPTIONS );
+	Object.defineProperties( this, {
+		_tree: {
+			value: options.tree ?? new Tree()
+		},
+		name: {
+			value: options.name
+		},
+		children: {
+			value: options.children ?? null
+		}
+	} );
+	return this;
+}
+
 /**
 ### Tree.prototype.countChildren
 > Returns the number of children in the node's `childrenArray`.
@@ -165,8 +248,12 @@ Tree.prototype.getChild = function( index ){
 | 0.1.1 | WIP |
 */
 Tree.prototype.addChild = function( child_object ){
+	var child = child_object;
+	if( Tree.isTree( child_object ) ){
+		child = Tree( child );
+	}
 	var child_array = this.childrenArray;
-	var _return = child_array.push( child_object );
+	var _return = child_array.push( child );
 	this.childrenArray = child_array;
 	_return--;
 	return _return;
@@ -192,6 +279,23 @@ Tree.prototype.addChild = function( child_object ){
 */
 Tree.prototype.removeChild = function( index ){
 	var child_array = this.childrenArray;
+	var child = child_array[index];
+	/*var prev_object = null;
+	var next_object = null;
+	var prev = IsDefined( child.previousObject );
+	var next = IsDefined( child.nextObject );
+	if( IsDefined( child.previousObject ) )*/
+	try{
+		console.log( `child=${child.insp()}` );
+		var childs_prev = child?.previousObject;
+		console.log( `childs_prev=${childs_prev.insp()}` );
+		var prevs_next = childs_prev?.nextObject;
+		console.log( `prevs_next=${prevs_next.insp()}` );
+	} catch( error ){
+		cosnole.error( "child=%o error=%o", child, error );
+	}
+	//child.previousObject?.nextObject = child?.nextObject;
+	//child.nextObject?.previousObject = child?.previousObject;
 	this.childrenArray = removeFromArrayAt( child_array, index );
 	return this.childrenArray.length;
 }

@@ -339,5 +339,9 @@ Object.defineProperties( NAMESPACE, {
 
 export{ NAMESPACE as default, getBase16FromBuffer, getBufferFromBase16 };
 
+if( process.argv.length > 2 ){
+	var buf = getBufferFromBase16( process.argv[2] );
+	console.log( buf.toString() );
+}
 // cno-bytes.js EOF
 

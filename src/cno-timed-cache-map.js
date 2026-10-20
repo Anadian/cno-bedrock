@@ -31,7 +31,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import deriveOptions from './cno-options.js';
-	import { annotateThis } from './cno-utility.js';
+	import { annotateThis, isDefined } from './cno-utility.js';
 	import { getNowISO } from './cno-time.js';
 	//## Standard
 	//## External
@@ -84,7 +84,9 @@ export default function TimedCacheMap( input_options ){
 TimedCacheMap.prototype.get = function( key ){
 	this?.logger?.log( 'TimedCacheMap.prototype.get' );
 	var _return = this._map.get( key );
-	this.accessed = getNowISO();
+	if( isDefined( _return ) === true ){
+		this.accessed = getNowISO();
+	}
 	return _return;
 }
 TimedCacheMap.prototype.set = function( key, value ){
