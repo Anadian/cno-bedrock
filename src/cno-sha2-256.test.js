@@ -32,8 +32,9 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	//## Internal
 	import DefaultExport from './cno-sha2-256.js';
 	import * as NamespaceExport from './cno-sha2-256.js';
-	import { getSHA256FromBufferSync, addSHA256PrefixToBuffer, removeSHA256PrefixFromBuffer, getSHA256FromBuffer, getSHA256FromStream, getSHA256FromFilehandle, getSHA256FromFilePath, getSHA256FromOptions } from './cno-sha2-256.js';
+	import { getSHA256FromBufferSync, addSHA256PrefixToBuffer, removeSHA256PrefixFromBuffer, addReadStreamToFilehandle, getSHA256FromBuffer, getSHA256FromStream, getSHA256FromFilehandle, getSHA256FromFilePath, getSHA256FromOptions } from './cno-sha2-256.js';
 	import TestNS from './cno-test-matrix.js';
+	import AssertNS from './cno-assert.js';
 	//import deriveOptions from './cno-options.js';
 	//## Standard
 	import PathNS from 'node:path';
@@ -470,7 +471,7 @@ TestNS.test( 'getSHA256FromOptions:throws', async function( t ){
 //			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
 //			var condition = test_matrix.conditions[condition_key];
 //			var function_return = input_function.apply( null, condition.args );
-//			TestNS.assert.deepStrictEqual( await function_return, condition.expected );
+//			AssertNS.deepStrictEqual( await function_return, condition.expected );
 //		}
 //	}
 //} );
@@ -501,7 +502,7 @@ TestNS.test( 'getSHA256FromOptions:throws', async function( t ){
 //			var condition = test_matrix.conditions[condition_key];
 //			var bound_function = input_function.bind( null, ...condition.args );
 //			var validator_function = TestNS.errorExpected.bind( null, condition.expected );
-//			TestNS.assert.throws( bound_function, validator_function );
+//			AssertNS.throws( bound_function, validator_function );
 //		}
 //	}
 //} );
@@ -529,10 +530,168 @@ TestNS.test( 'getSHA256FromOptions:throws', async function( t ){
 //			t.diagnostic( `${t.name}:${function_key}:${condition_key}` );
 //			var condition = test_matrix.conditions[condition_key];
 //			var function_return = await input_function.apply( null, condition.args );
-//			TestNS.assert.deepStrictEqual( function_return, condition.expected );
+//			AssertNS.deepStrictEqual( function_return, condition.expected );
 //		}
 //	}
 //} );
+
+TestNS.test( 'addSHA256PrefixToBuffer:roundtrip', async function( t ){
+	t.diagnostic( t.name );
+	AssertNS.deepStrictEqual(
+		addSHA256PrefixToBuffer( PANGRAM_SHA256 ),
+		Buffer.concat( [ DefaultExport.MULTIHASH_PREFIX, PANGRAM_SHA256 ] )
+	);
+	AssertNS.deepStrictEqual(
+		removeSHA256PrefixFromBuffer( addSHA256PrefixToBuffer( PANGRAM_SHA256 ) ),
+		PANGRAM_SHA256
+	);
+	AssertNS.deepStrictEqual(
+		removeSHA256PrefixFromBuffer( addSHA256PrefixToBuffer( EMPTY_SHA256 ) ),
+		EMPTY_SHA256
+	);
+	// The prefix itself is the documented MultiHash code.
+	AssertNS.deepStrictEqual( DefaultExport.MULTIHASH_PREFIX, Buffer.from( [ 0x12, 0x20 ] ) );
+	// Without a prefix, `removeSHA256PrefixFromBuffer` blindly drops the first two bytes.
+	AssertNS.deepStrictEqual( removeSHA256PrefixFromBuffer( PANGRAM_SHA256 ), PANGRAM_SHA256.subarray( 2 ) );
+} );
+TestNS.test( 'addSHA256PrefixToBuffer:namespace', async function( t ){
+	t.diagnostic( t.name );
+	AssertNS.deepStrictEqual( NamespaceExport.addSHA256PrefixToBuffer, addSHA256PrefixToBuffer );
+	AssertNS.deepStrictEqual( NamespaceExport.removeSHA256PrefixFromBuffer, removeSHA256PrefixFromBuffer );
+} );
+TestNS.test( 'getSHA256FromBufferSync:string-and-empty', async function( t ){
+	t.diagnostic( t.name );
+	// A plain string `options.buffer` is accepted and coerced with `Buffer.from`.
+	AssertNS.deepStrictEqual( getSHA256FromBufferSync( { buffer: PANGRAM_STRING } ), PANGRAM_SHA256 );
+	// An empty buffer produces the empty digest.
+	AssertNS.deepStrictEqual( getSHA256FromBufferSync( { buffer: EMPTY_BUFFER } ), EMPTY_SHA256 );
+	// Omitting `options.buffer` falls through to `Buffer.from(null)`, which throws.
+	AssertNS.throws( () => getSHA256FromBufferSync( {} ), { code: 'ERR_INVALID_ARG_TYPE' } );
+} );
+TestNS.test( 'getSHA256FromBuffer:throws', async function( t ){
+	t.diagnostic( t.name );
+	AssertNS.throws( () => getSHA256FromBuffer( 'not a buffer' ), { code: 'ERR_INVALID_ARG_TYPE' } );
+	AssertNS.throws( () => getSHA256FromBuffer( null ), { code: 'ERR_INVALID_ARG_TYPE' } );
+} );
+TestNS.test( 'getSHA256FromString', async function( t ){
+	t.diagnostic( t.name );
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromString( PANGRAM_STRING ), PANGRAM_SHA256 );
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromString( LOREM_STRING ), LOREM_SHA256 );
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromString( EMPTY_STRING ), EMPTY_SHA256 );
+	AssertNS.throws( () => NamespaceExport.getSHA256FromString( Buffer.from( PANGRAM_STRING ) ), { code: 'ERR_INVALID_ARG_TYPE' } );
+	AssertNS.throws( () => NamespaceExport.getSHA256FromString( null ), { code: 'ERR_INVALID_ARG_TYPE' } );
+} );
+TestNS.test( 'getSHA256FromStream:reject-on-close-before-end', async function( t ){
+	t.diagnostic( t.name );
+	const stream = new ( await import( 'node:stream' ) ).Readable( { read() {} } );
+	const promise = NamespaceExport.getSHA256FromStream( stream );
+	// Destroying without pushing data triggers the 'close' branch with a null digest.
+	stream.destroy();
+	await AssertNS.rejects( promise, ( error ) => error === 'Closed before end.' );
+} );
+TestNS.test( 'getSHA256FromStream:options', async function( t ){
+	t.diagnostic( t.name );
+	const filehandle = await FSNS.open( BIG_LOREM_PATH );
+	const stream = filehandle.createReadStream( { autoClose: false, start: 0 } );
+	const digest = await NamespaceExport.getSHA256FromStream( stream, { logFunction: () => {} } );
+	AssertNS.deepStrictEqual( digest, BIG_LOREM_SHA256 );
+	await filehandle.close();
+} );
+TestNS.test( 'getSHA256FromFilePath:rejects', async function( t ){
+	t.diagnostic( t.name );
+	await AssertNS.rejects(
+		NamespaceExport.getSHA256FromFilePath( '/definitely/does/not/exist/anywhere.txt' ),
+		( error ) => {
+			AssertNS.assertInstanceof( error, Error );
+			AssertNS.ok( error.cause != null );
+			return true;
+		}
+	);
+} );
+TestNS.test( 'getSHA256FromOptions:returns', async function( t ){
+	t.diagnostic( t.name );
+	// noop yields null.
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromOptions( { noop: true } ), null );
+	// buffer
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromOptions( { buffer: PANGRAM_BUFFER } ), PANGRAM_SHA256 );
+	// string
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromOptions( { string: PANGRAM_STRING } ), PANGRAM_SHA256 );
+	// prefix applied to buffer
+	AssertNS.deepStrictEqual(
+		await NamespaceExport.getSHA256FromOptions( { buffer: PANGRAM_BUFFER, prefix: true } ),
+		addSHA256PrefixToBuffer( PANGRAM_SHA256 )
+	);
+	// prefix applied to string
+	AssertNS.deepStrictEqual(
+		await NamespaceExport.getSHA256FromOptions( { string: LOREM_STRING, prefix: true } ),
+		addSHA256PrefixToBuffer( LOREM_SHA256 )
+	);
+	// path
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromOptions( { path: BIG_LOREM_PATH } ), BIG_LOREM_SHA256 );
+	// path with prefix
+	AssertNS.deepStrictEqual(
+		await NamespaceExport.getSHA256FromOptions( { path: BIG_LOREM_PATH, prefix: true } ),
+		addSHA256PrefixToBuffer( BIG_LOREM_SHA256 )
+	);
+	// filehandle
+	const filehandle = await FSNS.open( BIG_LOREM_PATH );
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromOptions( { filehandle: filehandle } ), BIG_LOREM_SHA256 );
+	await filehandle.close();
+} );
+TestNS.test( 'getSHA256FromOptions:stream', async function( t ){
+	t.diagnostic( t.name );
+	const filehandle = await FSNS.open( BIG_LOREM_PATH );
+	const stream = filehandle.createReadStream( { autoClose: false, start: 0 } );
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromOptions( { stream: stream } ), BIG_LOREM_SHA256 );
+	await filehandle.close();
+} );
+TestNS.test( 'getSHA256FromOptions:deriveOptions-validation', async function( t ){
+	t.diagnostic( t.name );
+	// An invalid logFunction causes `deriveOptions` to throw.
+	AssertNS.throws( () => NamespaceExport.getSHA256FromOptions( { logFunction: 'not a function' } ) );
+} );
+TestNS.test( 'getSHA256FromOptions:falsey-inputs', async function( t ){
+	t.diagnostic( t.name );
+	// A falsey-but-defined `string`, `stream`, `filehandle`, or `path` falls through to the next branch.
+	// `string: ''` is defined (`!= undefined`) so it is used; empty string hashes to the empty digest.
+	AssertNS.deepStrictEqual( await NamespaceExport.getSHA256FromOptions( { string: '' } ), EMPTY_SHA256 );
+} );
+TestNS.test( 'addReadStreamToFilehandle', async function( t ){
+	t.diagnostic( t.name );
+	const filehandle = await FSNS.open( BIG_LOREM_PATH );
+	// Parametre check.
+	AssertNS.throws( () => NamespaceExport.addReadStreamToFilehandle( true ), { code: 'ERR_INVALID_ARG_TYPE' } );
+	// noop yields null.
+	AssertNS.deepStrictEqual( NamespaceExport.addReadStreamToFilehandle( { filehandle: filehandle, noop: true } ), null );
+	// Attaching a read stream registers it on the filehandle and returns its index.
+	const index = NamespaceExport.addReadStreamToFilehandle( { filehandle: filehandle } );
+	AssertNS.deepStrictEqual( index, 0 );
+	AssertNS.ok( Array.isArray( filehandle.managedReadStreams ) );
+	AssertNS.deepStrictEqual( filehandle.managedReadStreams.length, 1 );
+	AssertNS.ok( typeof( filehandle.managedReadStreams[0].uid ) === 'string' );
+	AssertNS.ok( typeof( filehandle.managedReadStreams[0].createdAt ) === 'string' );
+	// A second call re-uses the existing `managedReadStreams` array and returns the next index.
+	const index2 = NamespaceExport.addReadStreamToFilehandle( { filehandle: filehandle } );
+	AssertNS.deepStrictEqual( index2, 1 );
+	AssertNS.deepStrictEqual( filehandle.managedReadStreams.length, 2 );
+	// Missing/invalid `filehandle`.
+	AssertNS.throws( () => NamespaceExport.addReadStreamToFilehandle( {} ), { code: 'ERR_INVALID_ARG_VALUE' } );
+	await filehandle.close();
+} );
+TestNS.test( 'namespace-export-shape', async function( t ){
+	t.diagnostic( t.name );
+	// The default export NAMESPACE carries every documented member.
+	for( const name of [ 'MULTIHASH_PREFIX', 'addSHA256PrefixToBuffer', 'removeSHA256PrefixFromBuffer', 'addReadStreamToFilehandle', 'getSHA256FromBufferSync', 'getSHA256FromBuffer', 'getSHA256FromString', 'getSHA256FromStream', 'getSHA256FromFilehandle', 'getSHA256FromFilePath', 'getSHA256FromOptions' ] ){
+		t.diagnostic( `${t.name}:${name}` );
+		AssertNS.ok( DefaultExport[name] !== undefined );
+	}
+	AssertNS.deepStrictEqual( NamespaceExport.default, DefaultExport );
+	// Named exports mirror the NAMESPACE handlers.
+	AssertNS.deepStrictEqual( NamespaceExport.addSHA256PrefixToBuffer, DefaultExport.addSHA256PrefixToBuffer );
+	AssertNS.deepStrictEqual( NamespaceExport.removeSHA256PrefixFromBuffer, DefaultExport.removeSHA256PrefixFromBuffer );
+	AssertNS.deepStrictEqual( NamespaceExport.addReadStreamToFilehandle, DefaultExport.addReadStreamToFilehandle );
+	AssertNS.deepStrictEqual( NamespaceExport.getSHA256FromOptions, DefaultExport.getSHA256FromOptions );
+} );
 
 // cno-sha2-256.test.js EOF
 

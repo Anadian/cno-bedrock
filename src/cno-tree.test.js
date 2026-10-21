@@ -30,9 +30,9 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import { deepStrictEqual, strictEqual } from './cno-assert.js';
+	import { deepStrictEqual, strictEqual, assertExpectedError } from './cno-assert.js';
 	import TestNS from './cno-test-matrix.js';
-	import Tree from './cno-tree.js';
+	import Tree, { Root } from './cno-tree.js';
 	//## Standard
 	//## External
 
@@ -71,9 +71,76 @@ TestNS.test( 'usage-test', function( t ){
 	deepStrictEqual( Tree.isTree( {} ), false );
 	deepStrictEqual( Tree.isTree( null ), false );
 	// Root
-	/*var root = new Root();
+	var root = new Root();
 	deepStrictEqual( root.name, '[root]' );
-	deepStrictEqual( Tree.isTree( root._tree ), true );*/
+	deepStrictEqual( root.children, [] );
+	deepStrictEqual( Tree.isTree( root._tree ), true );
+	deepStrictEqual( Root() instanceof Root, true ); // Callable without `new`.
+	// Custom name, tree and children.
+	var custom_tree = new Tree();
+	var provided_children = [ 1 ];
+	var custom_root = new Root( { tree: custom_tree, name: 'custom', children: provided_children } );
+	deepStrictEqual( custom_root._tree, custom_tree );
+	deepStrictEqual( custom_root.name, 'custom' );
+	deepStrictEqual( custom_root.children, provided_children );
+} );
+TestNS.test( 'assertTree', function( t ){
+	// Throws (with an `AggregateError` when multiple properties are invalid) for non-trees.
+	var error;
+	try{
+		Tree.assertTree( {} );
+	} catch( caught ){
+		error = caught;
+	}
+	deepStrictEqual( error instanceof AggregateError, true );
+	deepStrictEqual( error.errors.length, 2 ); // Not a Tree, and no `childrenArray`.
+	// A `Tree` with a non-`Tree` sibling is invalid; a lone error is thrown directly rather than aggregated.
+	var tree = new Tree();
+	tree.previousObject = {};
+	try{
+		Tree.assertTree( tree );
+	} catch( caught ){
+		error = caught;
+	}
+	deepStrictEqual( error instanceof AggregateError, false );
+	deepStrictEqual( error.message.startsWith( 'previousObject is defined but not an instance of Tree' ), true );
+	// A `Tree` with a non-`Tree` `nextObject` is invalid.
+	var tree2 = new Tree();
+	tree2.nextObject = {};
+	try{
+		Tree.assertTree( tree2 );
+	} catch( caught ){
+		error = caught;
+	}
+	deepStrictEqual( error instanceof AggregateError, false );
+	deepStrictEqual( error.message.startsWith( 'nextObject is defined but not an instance of Tree' ), true );
+	// A bare `Tree` is valid, and `assertTree` returns `undefined` rather than throwing.
+	deepStrictEqual( Tree.assertTree( new Tree() ), undefined );
+	deepStrictEqual( Tree.isTree( new Tree() ), true );
+} );
+TestNS.test( 'removeChild', function( t ){
+	// Removing a middle child relinks its neighbours around it.
+	var tree = new Tree();
+	tree.addChild( { a: 1 } );
+	tree.addChild( { b: 2 } );
+	tree.addChild( { c: 3 } );
+	var first = tree.getChild( 0 );
+	var second = tree.getChild( 1 );
+	var third = tree.getChild( 2 );
+	deepStrictEqual( tree.removeChild( 1 ), 2 );
+	deepStrictEqual( strictEqual( first.nextObject, third ) ?? true, true );
+	deepStrictEqual( strictEqual( third.previousObject, first ) ?? true, true );
+	deepStrictEqual( second.parentObject, undefined );
+	deepStrictEqual( second.nextObject, undefined );
+	deepStrictEqual( second.previousObject, undefined );
+	// Removing the first and last children links correctly too.
+	deepStrictEqual( tree.removeChild( 0 ), 1 );
+	deepStrictEqual( third.previousObject, undefined );
+	deepStrictEqual( tree.removeChild( 0 ), 0 );
+	// Non-integer and out-of-range indices are no-ops.
+	deepStrictEqual( tree.removeChild( -1 ), 0 );
+	deepStrictEqual( tree.removeChild( 1.5 ), 0 );
+	deepStrictEqual( tree.removeChild( 0 ), 0 );
 } );
 
 // cno-tree.test.js EOF

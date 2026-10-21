@@ -342,7 +342,7 @@ export default function Vector( input_options ){
 		smallest: { //Closest to 0
 			get(){
 				var closest = this.x;
-				for( const i = 1; i < this.length; i++ ){
+				for( let i = 1; i < this.length; i++ ){
 					if( Math.abs( closest ) > Math.abs( this.dim[i] ) ){
 						closest = this.dim[i];
 					}
@@ -353,7 +353,7 @@ export default function Vector( input_options ){
 		largest: {
 			get(){
 				var closest = this.x;
-				for( const i = 1; i < this.length; i++ ){
+				for( let i = 1; i < this.length; i++ ){
 					if( Math.abs( closest ) < Math.abs( this.dim[i] ) ){
 						closest = this.dim[i];
 					}
@@ -620,8 +620,8 @@ export default function Vector( input_options ){
 	/*for( const key of Object.keys(options) ){
 		this[key] = options[key];
 	}*/
-	for( const key of Object.keys(this.dim) ){
-		if( typeof(this.dim[key]) === 'function' ) this[key] = this.dim[key].bind( this.dim ); //Inherit array methods onto Vector
+	for( const key of Object.getOwnPropertyNames( Array.prototype ) ){
+		if( typeof( Array.prototype[key] ) === 'function' && !( key in this ) ) this[key] = Array.prototype[key].bind( this.dim ); //Inherit array methods onto Vector, without shadowing Vector's own members
 	}
 	return this;
 }
@@ -678,7 +678,7 @@ Vector.prototype.dot = function( vector ){
 Vector.prototype.closestTo = function( point ){
 	var closest = this.x;
 	var difference = Math.abs( closest - point );
-	for( const i = 1; i < this.length; i++ ){
+	for( let i = 1; i < this.length; i++ ){
 		if( Math.abs( this.dim[i] - point ) < difference ){
 			closest = this.dim[i];
 			difference = Math.abs( closest - point );
@@ -871,6 +871,33 @@ Object.defineProperties( Vector, {
 		}
 	}*/
 } );
+// Sort comparator functions, used by the `sorted*` accessors and by the `sortComponents*` prototype methods.
+Object.defineProperties( Vector, {
+	SORT_LOWEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return a - b;
+		},
+		enumerable: true
+	},
+	SORT_HIGHEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return b - a;
+		},
+		enumerable: true
+	},
+	SORT_SMALLEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return Math.abs(a) - Math.abs(b);
+		},
+		enumerable: true
+	},
+	SORT_LARGEST_FIRST_FUNCTION: {
+		value: ( a, b ) => {
+			return Math.abs(b) - Math.abs(a);
+		},
+		enumerable: true
+	}
+} );
 // Vector static methods
 Vector.isVector = function( vec ){
 	var _return = false;
@@ -978,9 +1005,8 @@ Vector.equal = function( vecA, vecB ){
 Vector.assertEqual = function( vecA, vecB ){
 	var _return = Vector.equal( vecA, vecB );
 	var return_error = null;
-	if( _return = false ){
+	if( _return === false ){
 		return_error = new Error( `vecA (${vecA}) is not equal to vecB (${vecB})` );
-		console.error( return_error );
 		throw return_error;
 	}
 	return _return;
@@ -995,11 +1021,11 @@ Vector.identityFromDimensions = function( dimensions = 1 ){
 }
 
 // Generate static constants doesn't work
-for( var i = 1; i <= 6; i++ ){
-	var dimensions = i;
-	var origin = [];
-	var identity = [];
-	for( var j = 0; j < dimensions; j++ ){
+for( let i = 1; i <= 6; i++ ){
+	const dimensions = i;
+	const origin = [];
+	const identity = [];
+	for( let j = 0; j < dimensions; j++ ){
 		origin.push( 0 );
 		identity.push( 1 );
 	}

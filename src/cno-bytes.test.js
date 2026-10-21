@@ -34,7 +34,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	import TestNS from './cno-test-matrix.js';
 	import DefaultExport from './cno-bytes.js';
 	import * as NamespaceExport from './cno-bytes.js';
-	import { getBase16FromBuffer, getBufferFromBase16 } from './cno-bytes.js';
+	import { getBase16FromBuffer, getBufferFromBase16, deriveAOBStringFromSamplesArray, AOB } from './cno-bytes.js';
 	//## Standard
 	//## External
 
@@ -191,6 +191,31 @@ TestNS.test( 'getBufferFromBase16', async function( t ){
 		expected: Buffer.from( 'text\n\0\t ~', 'utf8' )
 	} );
 	await tm.run();
+} );
+TestNS.test( 'deriveAOBStringFromSamplesArray', async function( t ){
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	tm.addFunction( { name: 'defaultExport', func: DefaultExport.deriveAOBStringFromSamplesArray } );
+	tm.addFunction( { name: 'namespaceExport', func: NamespaceExport.deriveAOBStringFromSamplesArray } );
+	tm.addFunction( { name: 'namedExport', func: deriveAOBStringFromSamplesArray } );
+	tm.addCondition( { name: 'invalid-null', success: false, args: [ null ], expected: { constructor: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
+	tm.addCondition( { name: 'invalid-nonarray', success: false, args: [ 'AABB' ], expected: { constructor: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
+	tm.addCondition( { name: 'single-sample', success: true, args: [ [ 'AABB' ] ], expected: 'AABB' } );
+	tm.addCondition( { name: 'identical-samples', success: true, args: [ [ 'ABCD', 'ABCD', 'ABCD' ] ], expected: 'ABCD' } );
+	tm.addCondition( { name: 'differing-samples', success: true, args: [ [ 'AABB', 'ABBB' ] ], expected: 'AxBB' } );
+	tm.addCondition( { name: 'all-differ', success: true, args: [ [ 'AAAA', 'BBBB' ] ], expected: 'xxxx' } );
+	await tm.run();
+} );
+TestNS.test( 'AOB', async function( t ){
+	// Callable with and without `new`.
+	var aob = AOB( {} );
+	deepStrictEqual( aob instanceof AOB, true );
+	deepStrictEqual( new AOB( {} ).name, '' );
+	deepStrictEqual( aob.string, '' );
+	deepStrictEqual( aob.inputLength, 0 );
+	deepStrictEqual( aob.outputLength, 0 );
+	deepStrictEqual( aob.samplesArray, [] );
+	deepStrictEqual( DefaultExport.AOB( {} ) instanceof AOB, true );
+	deepStrictEqual( NamespaceExport.AOB( {} ) instanceof AOB, true );
 } );
 
 // cno-bytes.test.js EOF

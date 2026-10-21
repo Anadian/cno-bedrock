@@ -206,11 +206,35 @@ function getBufferFromBase16( input_string, input_options = {} ){
 	return _return;
 } // getBufferFromBase16
 
+/**
+### deriveAOBStringFromSamplesArray
+> Derives a single [array-of-bytes](https://en.wikipedia.org/wiki/Array_of_bytes)-style pattern string from an array of equal-length sample strings by comparing each character position across all samples: positions where every sample agrees keep that character, while positions where any sample differs are replaced with `'x'` \(the conventional AOB wildcard\).
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| samples_array | Array | An array of strings to compare, position by position; only the length of the first sample is considered. |
+
+#### Returns
+| type | description |
+| --- | --- |
+| string | The derived pattern string, as long as `samples_array[0]`. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if `samples_array` is `null`, `undefined`, or not an `Array`. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.1 | Fixed the `for( const letter = 0; ... )` loop bug and added documentation. |
+| 0.0.1 | WIP |
+*/
 function deriveAOBStringFromSamplesArray( samples_array ){
 	const FUNCTION_NAME = 'deriveAOBStringFromSamplesArray';
 	var _return = null;
 	var return_error = null;
-	//Logger.log({process: PROCESS_NAME, module: MODULE_NAME, file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: Utility.format('received: ', arguments)});
 	// Variables
 	var difference_counter = 0;
 	var aob_string = '';
@@ -222,9 +246,9 @@ function deriveAOBStringFromSamplesArray( samples_array ){
 	}
 	
 	// Function
-	for( const letter = 0; letter < samples_array[0].length; letter++ ){
+	for( let letter = 0; letter < samples_array[0].length; letter++ ){
 		difference_counter = 0;
-		for( const sample_index = 1; sample_index < samples_array.length; sample_index++ ){
+		for( let sample_index = 1; sample_index < samples_array.length; sample_index++ ){
 			if( samples_array[0][letter] !== samples_array[sample_index][letter] ){
 				difference_counter++;
 			}
@@ -275,10 +299,8 @@ function AOB( input_options = {} ){
 	const FUNCTION_NAME = 'AOB';
 	const DEFAULT_OPTIONS = {
 	};// Variables
-	var _return = null;
+	var _return = this;
 	var return_error = null;
-		// Private Properties
-	
 	// Public Properties
 	Object.defineProperties( this, {
 		name: {
@@ -334,10 +356,18 @@ Object.defineProperties( NAMESPACE, {
 	getBufferFromBase16: {
 		value: getBufferFromBase16,
 		enumerable: true
+	},
+	deriveAOBStringFromSamplesArray: {
+		value: deriveAOBStringFromSamplesArray,
+		enumerable: true
+	},
+	AOB: {
+		value: AOB,
+		enumerable: true
 	}
 } );
 
-export{ NAMESPACE as default, getBase16FromBuffer, getBufferFromBase16 };
+export{ NAMESPACE as default, getBase16FromBuffer, getBufferFromBase16, deriveAOBStringFromSamplesArray, AOB };
 
 if( process.argv.length > 2 ){
 	var buf = getBufferFromBase16( process.argv[2] );

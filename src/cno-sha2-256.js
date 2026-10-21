@@ -790,6 +790,10 @@ Object.defineProperties( NAMESPACE, {
 		value: removeSHA256PrefixFromBuffer,
 		enumerable: true
 	},
+	addReadStreamToFilehandle: {
+		value: addReadStreamToFilehandle,
+		enumerable: true
+	},
 	getSHA256FromBufferSync: {
 		value: getSHA256FromBufferSync,
 		enumerable: true
@@ -819,7 +823,7 @@ Object.defineProperties( NAMESPACE, {
 		enumerable: true
 	}
 } );
-export { NAMESPACE as default, getSHA256FromBufferSync, addSHA256PrefixToBuffer, removeSHA256PrefixFromBuffer, getSHA256FromBuffer, getSHA256FromString, getSHA256FromStream, getSHA256FromFilehandle, getSHA256FromFilePath, getSHA256FromOptions };
+export { NAMESPACE as default, getSHA256FromBufferSync, addSHA256PrefixToBuffer, removeSHA256PrefixFromBuffer, addReadStreamToFilehandle, getSHA256FromBuffer, getSHA256FromString, getSHA256FromStream, getSHA256FromFilehandle, getSHA256FromFilePath, getSHA256FromOptions };
 
 // cno-sha2-256.js EOF
 

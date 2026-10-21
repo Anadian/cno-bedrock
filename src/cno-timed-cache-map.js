@@ -70,6 +70,10 @@ export default function TimedCacheMap( input_options ){
 	options.logFunction( "%o", Map.prototype );
 	const prop_names = Object.getOwnPropertyNames( Map.prototype );
 	for( const key of prop_names ){
+		// `get` and `set` are defined on `TimedCacheMap.prototype` below so that they can track access and update times; skipping them here keeps those definitions from being shadowed by own properties bound directly to the underlying map.
+		if( key === 'get' || key === 'set' ){
+			continue;
+		}
 		const prop_type = typeof( this._map[key] );
 		options.logFunction( 'key: %s:%s', key, prop_type );
 		if( prop_type === 'function' ){

@@ -162,10 +162,10 @@ Tree.assertTree = function( input_object ){
 	if( errors_array.length > 1 ){
 		return_error = new AggregateError( errors_array );
 		throw return_error;
-	} else if( errors_array.length === 1 ) /* c8 ignore start */{
+	} else if( errors_array.length === 1 ){
 		return_error = errors_array[0];
 		throw return_error;
-	} /* c8 ignore stop */
+	}
 } // Tree.assertTree
 
 Tree.isTree = function( input_object ){
@@ -359,6 +359,7 @@ Object.defineProperties( NAMESPACE, {
 } );
 
 export { NAMESPACE as default };*/
+export { Root };
 
 // cno-tree.js EOF
 
