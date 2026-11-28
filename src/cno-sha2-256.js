@@ -642,6 +642,8 @@ function getSHA256FromFilePath( path, input_options = null ){
 					return_error.cause = error;
 					throw return_error;
 				}
+			).finally(
+				() => filehandle.close().then( null, () => {} )
 			);
 			return _return;
 		},

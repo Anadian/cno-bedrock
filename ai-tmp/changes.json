@@ -1,0 +1,10 @@
+[
+	{
+		"timestamp": "2026-11-28T20:47:51Z",
+		"operation": "Transform",
+		"file": "src/cno-sha2-256.js",
+		"description": "Closed the FileHandle opened by getSHA256FromFilePath after hashing, on both success and failure.",
+		"reason": "The cno-files tests failed under Node 26 because FileHandles were left open and closed during garbage collection, which Node now treats as an uncaught exception.",
+		"analysis": "/home/cameron/ai/tmp/2026-11-28T20-35-52Z-cno-files-test-resource-leak-assessment.md"
+	}
+]
