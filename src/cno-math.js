@@ -401,7 +401,7 @@ for( const key of Object.keys( COMPARISON_PRIMITIVES ) ){
 }*/
 export * from 'mathjs';
 export * from './cno-constants.js';
-export { NAMESPACE as default, /*...MathJS, ...CONSTANTS, ...COMPARISON_PRIMITIVES,*/ Vector, bitRotateLeft, bitRotateRight, clamp, inRange, overflow, normalisePolarAngle, Bound, BoundList };
+export { NAMESPACE as default, /*...MathJS, ...CONSTANTS, ...COMPARISON_PRIMITIVES,*/ Vector as vector, CONSTANTS, bitRotateLeft, bitRotateRight, clamp, inRange, overflow, normalisePolarAngle, Bound, BoundList };
 
 // cno-math.js EOF
 

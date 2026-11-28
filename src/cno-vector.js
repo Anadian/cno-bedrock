@@ -30,8 +30,9 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import { TAU, PI, HALF_PI, QUARTER_PI, DEG_TO_RAD, RAD_TO_DEG, overflow, normalisePolarAngle } from './cno-math.js';
-	import AssertNS from './cno-assert.js';
+	import { SQRT1_2, TAU, PI, HALF_PI, QUARTER_PI, DEG_TO_RAD, RAD_TO_DEG } from './cno-constants.js';
+	import { overflow, normalisePolarAngle } from './cno-math.js';
+	import { assertGreaterThan, assertLessThan, deepStrictEqual } from './cno-assert.js';
 	import deriveOptions from './cno-options.js';
 	//## Standard
 	//## External
@@ -501,7 +502,7 @@ export default function Vector( input_options ){
 				} else{
 					this.w = value.x;
 					this.h = value.y;
-					this.d = value.z;
+					this.d = ( value.d !== undefined )? value.d : value.z; //Accept either the getter's own key (`d`) or the spatial alias (`z`).
 				}
 			}
 		},
@@ -598,22 +599,22 @@ export default function Vector( input_options ){
 		} else if( Array.isArray( input_options ) === true ){
 			this.dim = input_options;
 		} else if( typeof(input_options) === 'number' ){
-			AssertNS.assertGreaterThan( input_options, 0 );
-			AssertNS.assertLessThan( input_options, Number.MAX_SAFE_INTEGER );
+			assertGreaterThan( input_options, 0 );
+			assertLessThan( input_options, Number.MAX_SAFE_INTEGER );
 			for( var i = 0; i < input_options; i++ ){
 				this.dim.push( 0 );
 			}
 		} else{
 			options = deriveOptions( input_options, DEFAULT_OPTIONS );
-			AssertNS.assertGreaterThan( options.dimensions, 0 );
-			AssertNS.assertLessThan( options.dimensions, Number.MAX_SAFE_INTEGER );
+			assertGreaterThan( options.dimensions, 0 );
+			assertLessThan( options.dimensions, Number.MAX_SAFE_INTEGER );
 			for( var i = 0; i < options.dimensions; i++ ){
 				this.dim.push( options.defaultValue );
 			}
 		}
 	} else{
 		for( var i = 0; i < arguments.length; i++ ){
-			AssertNS.deepStrictEqual( typeof( arguments[i] ), 'number', 'Multiple parametres given but some are not numbers.' );
+			deepStrictEqual( typeof( arguments[i] ), 'number', 'Multiple parametres given but some are not numbers.' );
 			this.dim.push( arguments[i] );
 		}
 	}
@@ -721,7 +722,7 @@ Object.defineProperties( COMPASS_ENUM, {
 		enumerable: true
 	},
 	Y_POSITIVE: {
-		value: COMPASS_ENUM.NORTH,
+		value: -2,
 		enumerable: true
 	},
 	NORTHEAST: {
@@ -733,7 +734,7 @@ Object.defineProperties( COMPASS_ENUM, {
 		enumerable: true
 	},
 	X_POSITIVE: {
-		value: COMPASS_ENUM.EAST,
+		value: 0,
 		enumerable: true
 	},
 	SOUTHEAST: {
@@ -745,7 +746,7 @@ Object.defineProperties( COMPASS_ENUM, {
 		enumerable: true
 	},
 	Y_NEGATIVE: {
-		value: COMPASS_ENUM.SOUTH,
+		value: 2,
 		enumerable: true
 	},
 	SOUTHWEST: {
@@ -757,14 +758,14 @@ Object.defineProperties( COMPASS_ENUM, {
 		enumerable: true
 	},
 	X_NEGATIVE: {
-		value: COMPASS_ENUM.WEST,
+		value: 4,
 		enumerable: true
 	}
 } );
 const COMPASS_UNIT_VECTORS = {};
 Object.defineProperties( COMPASS_UNIT_VECTORS, {
 	NORTHWEST: {
-		get(){ return new Vector( -Math.SQRT1_2, Math.SQRT1_2 ); },
+		get(){ return new Vector( -SQRT1_2, SQRT1_2 ); },
 		enumerable: true
 	},
 	NORTH: {
@@ -772,7 +773,7 @@ Object.defineProperties( COMPASS_UNIT_VECTORS, {
 		enumerable: true
 	},
 	NORTHEAST: {
-		get(){ return new Vector( Math.SQRT1_2, Math.SQRT1_2 ); },
+		get(){ return new Vector( SQRT1_2, SQRT1_2 ); },
 		enumerable: true
 	},
 	EAST: {
@@ -780,7 +781,7 @@ Object.defineProperties( COMPASS_UNIT_VECTORS, {
 		enumerable: true
 	},
 	SOUTHEAST: {
-		get(){ return new Vector( Math.SQRT1_2, -Math.SQRT1_2 ); },
+		get(){ return new Vector( SQRT1_2, -SQRT1_2 ); },
 		enumerable: true
 	},
 	SOUTH: {
@@ -788,7 +789,7 @@ Object.defineProperties( COMPASS_UNIT_VECTORS, {
 		enumerable: true
 	},
 	SOUTHWEST: {
-		get(){ return new Vector( -Math.SQRT1_2, -Math.SQRT1_2 ); },
+		get(){ return new Vector( -SQRT1_2, -SQRT1_2 ); },
 		enumerable: true
 	},
 	WEST: {
@@ -937,19 +938,12 @@ Vector.scale = function( vecA, scalar ){
 }
 Vector.cartesianAngle = function( vector ){
 	var _return = Number.NaN;
-	if( (vector.dim[0] != 0 && typeof(vector.dim[0]) === typeof(0)) && (vector.dim[1] != 0 && typeof(vector.dim[1]) === typeof(0)) ){	
-		if( vector.dim[1] > 0 ){
-			if( vector.dim[0] > 0 ){
-				_return = Math.atan( vector.dim[1] / vector.dim[0] );
-			} else{
-				_return = Math.atan( -vector.dim[0] / vector.dim[1] ) + (Vector.PI / 2);
-			}
-		} else{
-			if( vector.dim[0] > 0 ){
-				_return = Math.atan( vector.dim[0] / -vector.dim[1] ) + (1.5 * Vector.PI);
-			} else{
-				_return = Math.atan( -vector.dim[1] / -vector.dim[0] ) + Vector.PI;
-			}
+	const x = vector.dim[0];
+	const y = vector.dim[1];
+	if( typeof(x) === 'number' && typeof(y) === 'number' && !( x === 0 && y === 0 ) ){
+		_return = Math.atan2( y, x );
+		if( _return < 0 ){
+			_return += (2 * Math.PI); //Normalise into [0, 2π).
 		}
 	}
 	return _return;
@@ -964,12 +958,12 @@ Vector.angleBetween = function( vecA, vecB ){
 	return Math.acos( Vector.dot( vecA, vecB ) / ( vecA.magnitude * vecB.magnitude ) );
 }
 Vector.normal = function( vecA, vecB ){
-	var _return = Number.NaN;
-	var angle_difference = vecB.angle - vecA.angle;
-	if( (angle_difference % (2 * Vector.PI)) < Vector.PI ){
+	var _return = -1;
+	// Compass-bearing difference in degrees, wrapped into [0, 360); a positive
+	// difference (clockwise) of less than a half-turn is a positive normal.
+	var angle_difference = normalisePolarAngle( vecB.angleDegreesNorthClockwise - vecA.angleDegreesNorthClockwise );
+	if( angle_difference < 180 ){
 		_return = 1;
-	} else{
-		_return = -1;
 	}
 	return _return;
 }
@@ -1038,8 +1032,8 @@ for( let i = 1; i <= 6; i++ ){
 	Object.defineProperty( Vector, `ORIGIN_VECTOR_${dimensions}D`, {
 		get(){
 			console.log( `Vector.ORIGIN_VECTOR_${dimensions}D:get` ); 
-			AssertNS.assertGreaterThan( dimensions, 0 );
-			AssertNS.assertLessThan( dimensions, 7 );
+			assertGreaterThan( dimensions, 0 );
+			assertLessThan( dimensions, 7 );
 			var _return = Vector.originFromDimensions( dimensions );
 			console.log( `Vector.ORIGIN_VECTOR_${dimensions}D:get returned ${_return}` );
 			return _return;
@@ -1048,8 +1042,8 @@ for( let i = 1; i <= 6; i++ ){
 	Object.defineProperty( Vector, `IDENTITY_VECTOR_${dimensions}D`, {
 		get(){
 			console.log( `Vector.IDENTITY_VECTOR_${dimensions}D:get` ); 
-			AssertNS.assertGreaterThan( dimensions, 0 );
-			AssertNS.assertLessThan( dimensions, 7 );
+			assertGreaterThan( dimensions, 0 );
+			assertLessThan( dimensions, 7 );
 			var _return = Vector.identityFromDimensions( dimensions );
 			console.log( `Vector.IDENTITY_VECTOR_${dimensions}D:get returned ${_return}` );
 			return _return;

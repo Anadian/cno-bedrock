@@ -157,9 +157,10 @@ TestNS.test( 'get', async function( t ){
 	];
 	console.log( 'Vector.test.get Vector.COMPASS_ENUM.NORTHEAST:', Vector.COMPASS_ENUM.NORTHEAST );
 	AssertNS.deepStrictEqual( Vector.COMPASS_ENUM.NORTHEAST, -1 );
-	Vector.IDENTITY_VECTOR_6D.scale( 5 )
-	Vector.assertEqual( Vector.IDENTITY_VECTOR_6D, new Vector( [ 5, 5, 5, 5, 5, 5 ] ) );
-	console.log( 'Vector.test.get Vector.IDENTITY_VECTOR_6D:', Vector.IDENTITY_VECTOR_6D);
+	const identity6 = Vector.IDENTITY_VECTOR_6D;
+	identity6.scale( 5 );
+	Vector.assertEqual( identity6, new Vector( [ 5, 5, 5, 5, 5, 5 ] ) );
+	console.log( 'Vector.test.get Vector.IDENTITY_VECTOR_6D:', identity6 );
 	for( const vec of vecs ){
 		console.log( 'Pre-r: ', vec );
 		set_function( vec, 'r', 1 );
@@ -233,8 +234,8 @@ TestNS.test( 'statics:geometry', async function( t ){
 	// `equal` compares components.
 	AssertNS.deepStrictEqual( Vector.equal( new Vector( 1, 2 ), new Vector( 1, 2 ) ), true );
 	AssertNS.deepStrictEqual( Vector.equal( new Vector( 1, 2 ), new Vector( 1, 3 ) ), false );
-	// `assertEqual` passes silently on equality.
-	AssertNS.assertIsNullOrUndefined( Vector.assertEqual( new Vector( 1, 2 ), new Vector( 1, 2 ) ) );
+	// `assertEqual` returns true on equality.
+	AssertNS.deepStrictEqual( Vector.assertEqual( new Vector( 1, 2 ), new Vector( 1, 2 ) ), true );
 	// ...and throws on inequality.
 	AssertNS.throws( () => Vector.assertEqual( new Vector( 1, 2 ), new Vector( 1, 3 ) ), Error );
 	// `angleBetween` of two perpendicular unit vectors is pi/2.
@@ -256,7 +257,7 @@ TestNS.test( 'prototype:closestTo', async function( t ){
 	AssertNS.deepStrictEqual( ( new Vector( 1, 4, 9 ) ).closestTo( 5 ), 4 );
 	AssertNS.deepStrictEqual( ( new Vector( 1, 4, 9 ) ).closestTo( 0 ), 1 );
 	AssertNS.deepStrictEqual( ( new Vector( 1, 4, 9 ) ).closestTo( 8 ), 9 );
-	AssertNS.deepStrictEqual( ( new Vector( 1 ) ).closestTo( 3 ), 1 );
+	AssertNS.deepStrictEqual( ( new Vector( [ 1 ] ) ).closestTo( 3 ), 1 );
 } );
 TestNS.test( 'prototype:sort-components', async function( t ){
 	t.diagnostic( t.name );
@@ -288,7 +289,7 @@ TestNS.test( 'accessors:bounds', async function( t ){
 TestNS.test( 'accessors:measures', async function( t ){
 	t.diagnostic( t.name );
 	AssertNS.deepStrictEqual( ( new Vector( 3, 4 ) ).radius, 5 );
-	AssertNS.deepStrictEqual( ( new Vector( 5 ) ).radius, 5 );
+	AssertNS.deepStrictEqual( ( new Vector( [ 5 ] ) ).radius, 5 );
 	AssertNS.deepStrictEqual( ( new Vector( 3, 4 ) ).magnitude, 5 );
 	AssertNS.deepStrictEqual( ( new Vector( 3, 4, 12 ) ).magnitude, 13 );
 	AssertNS.deepStrictEqual( ( new Vector( 2, 3 ) ).area, 6 );
@@ -413,13 +414,23 @@ TestNS.test( 'accessors:component-aliases', async function( t ){
 	AssertNS.deepStrictEqual( v.end, 20 );
 	v.end = 40;
 	AssertNS.deepStrictEqual( v.y, 40 );
-	// `w`, `h`, `d`, `t` aliases.
+	// `w`, `h`, `d`, `t` aliases. On a 4-dimensional vector `w`/`h` are the rect
+	// width/height aliases (z/t) and, having no sixth component, `d` falls back to
+	// `direction`; on 5+ dimensional vectors they address components 3, 4 and 5.
 	v.w = 5;
-	AssertNS.deepStrictEqual( v.t, 5 );
+	AssertNS.deepStrictEqual( v.z, 5 );
 	v.h = 6;
-	AssertNS.deepStrictEqual( v.w, 6 );
+	AssertNS.deepStrictEqual( v.t, 6 );
 	v.d = 7;
-	AssertNS.deepStrictEqual( v.h, 7 );
+	AssertNS.deepStrictEqual( Math.round( v.direction ), 7 );
+	const v6 = new Vector( 1, 2, 3, 4, 5, 6 );
+	v6.w = 9;
+	AssertNS.deepStrictEqual( v6.t, 9 );
+	AssertNS.deepStrictEqual( v6.w, 9 );
+	v6.h = 10;
+	AssertNS.deepStrictEqual( v6.dim[4], 10 );
+	v6.d = 11;
+	AssertNS.deepStrictEqual( v6.dim[5], 11 );
 } );
 TestNS.test( 'accessors:angles', async function( t ){
 	t.diagnostic( t.name );

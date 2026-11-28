@@ -31,6 +31,8 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import deriveOptions from './cno-options.js';
+	import Base64 from './cno-base64.js';
+	import SHA256 from './cno-sha2-256.js';
 	//## Standard
 	//## External
 //# Constants
@@ -364,10 +366,18 @@ Object.defineProperties( NAMESPACE, {
 	AOB: {
 		value: AOB,
 		enumerable: true
+	},
+	base64: {
+		value: Base64,
+		enumerable: true
+	},
+	sha256: {
+		value: SHA256,
+		enumerable: true
 	}
 } );
 
-export{ NAMESPACE as default, getBase16FromBuffer, getBufferFromBase16, deriveAOBStringFromSamplesArray, AOB };
+export{ NAMESPACE as default, getBase16FromBuffer, getBufferFromBase16, deriveAOBStringFromSamplesArray, AOB, Base64 as base64, SHA256 as sha256 };
 
 if( process.argv.length > 2 ){
 	var buf = getBufferFromBase16( process.argv[2] );
