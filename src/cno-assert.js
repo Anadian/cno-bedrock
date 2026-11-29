@@ -131,7 +131,7 @@ export function assertNumber( actual ){
 #### Throws
 | code | type | condition |
 | --- | --- | --- |
-| 'ERR_ASSERTION_SAMETYPE' | AssertionError | Thrown if `actual >= expected`. |
+| 'ERR_ASSERTION_LESSTHAN' | AssertionError | Thrown if `actual >= expected`. |
 
 #### History
 | version | change |
@@ -156,6 +156,43 @@ export function assertLessThan( actual, expected ){
 	}
 } // assertLessThan
 /**
+### assertLessThanOrEqual
+> Throws if actual is not less than or equal to expected or if either isn't a number.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| actual | any | The actual value.  |
+| expected | any | The expected value.  |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_ASSERTION_LESSTHANOREQUAL' | AssertionError | Thrown if `actual > expected`. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.1 | WIP |
+*/
+export function assertLessThanOrEqual( actual, expected ){
+	// Constants
+	const FUNCTION_NAME = 'assertLessThanOrEqual';
+	// Variables
+	var return_error = null;
+	var message = '';
+	// Function
+	assertNumber( actual );
+	assertNumber( expected );
+	if( actual > expected ){
+		message = `'actual' (${actual}) is not less than or equal to 'expected' (${expected}).`;
+		return_error = new AssertNS.AssertionError( { message: message, actual: actual, expected: expected, operator: 'LessThanOrEqual' } );
+		return_error.code += '_LESSTHANOREQUAL';
+		annotateThis.call( return_error );
+		throw return_error;
+	}
+} // assertLessThanOrEqual
+/**
 ### assertGreaterThan
 > Throws if actual is not greater than expected or if either isn't a number.
 
@@ -168,7 +205,7 @@ export function assertLessThan( actual, expected ){
 #### Throws
 | code | type | condition |
 | --- | --- | --- |
-| 'ERR_ASSERTION_SAMETYPE' | AssertionError | Thrown if `actual <= expected`. |
+| 'ERR_ASSERTION_GREATERTHAN' | AssertionError | Thrown if `actual <= expected`. |
 
 #### History
 | version | change |
@@ -192,6 +229,43 @@ export function assertGreaterThan( actual, expected ){
 		throw return_error;
 	}
 } // assertGreaterThan
+/**
+### assertGreaterThanOrEqual
+> Throws if actual is not greater than or equal to expected or if either isn't a number.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| actual | any | The actual value.  |
+| expected | any | The expected value.  |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_ASSERTION_GREATERTHANOREQUAL' | AssertionError | Thrown if `actual < expected`. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.1 | WIP |
+*/
+export function assertGreaterThanOrEqual( actual, expected ){
+	// Constants
+	const FUNCTION_NAME = 'assertGreaterThanOrEqual';
+	// Variables
+	var return_error = null;
+	var message = '';
+	// Function
+	assertNumber( actual );
+	assertNumber( expected );
+	if( actual < expected ){
+		message = `'actual' (${actual}) is not greater than or equal to 'expected' (${expected}).`;
+		return_error = new AssertNS.AssertionError( { message: message, actual: actual, expected: expected, operator: 'GreaterThanOrEqual' } );
+		return_error.code += '_GREATERTHANOREQUAL';
+		annotateThis.call( return_error );
+		throw return_error;
+	}
+} // assertGreaterThanOrEqual
 /**
 ### assertSameType
 > Throws if actual's type is not the same as expected's, according to a strict `typeof` comparison.
@@ -371,7 +445,7 @@ export function assertIsNullOrEmpty( actual ){
 } // assertIsNullOrEmpty
 /**
 ### assertStrictlyNotEqual
-> Throws if actual is not the same type as expected or is the value as expected.
+> Throws if actual is not the same type as expected or is the same value as expected.
 
 #### Parametres
 | name | type | description |
@@ -624,8 +698,16 @@ Object.defineProperties( NAMESPACE, {
 		value: assertLessThan,
 		enumerable: true
 	},
+	assertLessThanOrEqual: {
+		value: assertLessThanOrEqual,
+		enumerable: true
+	},
 	assertGreaterThan: {
 		value: assertGreaterThan,
+		enumerable: true
+	},
+	assertGreaterThanOrEqual: {
+		value: assertGreaterThanOrEqual,
 		enumerable: true
 	},
 	assertSameType: {

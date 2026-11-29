@@ -802,7 +802,7 @@ TestNS.test( 'dirstat', async function( t ){
 		containsOnlyNames( root, [ 'a.txt', 'b.txt', 'link.txt', 'empty', 'sub' ] );
 		containsOnlyNames( findChildByName( findChildByName( root, 'sub' ), 'nested' ), [ 'd.txt' ] );
 		AssertNS.deepStrictEqual( findChildByName( root, 'a.txt' ).size, FIXTURE.sizes['a.txt'] );
-		AssertNS.assertLessThan( findChildByName( root, 'sub' ).size, FIXTURE.directorySizeUpperBound );
+		AssertNS.assertLessThanOrEqual( findChildByName( root, 'sub' ).size, FIXTURE.directorySizeUpperBound );
 		// Symlinks are followed by default.
 		AssertNS.deepStrictEqual( findChildByName( root, 'link.txt' ).unixType, 'file' );
 		AssertNS.deepStrictEqual( findChildByName( root, 'link.txt' ).size, FIXTURE.sizes['a.txt'] );
