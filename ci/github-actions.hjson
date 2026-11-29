@@ -6,25 +6,24 @@
 			strategy: {
 				matrix: {
 					os: ['ubuntu-latest', 'macos-latest', 'windows-latest'],
-					node: [  '18', '20', 'latest' ]
+					node: [ 'latest', 'lts/*' ]
 				}
 			},
 			name: 'source-${{matrix.os}}-node-${{matrix.node}}',
 			'runs-on': '${{matrix.os}}',
 			steps: [
-				{ uses: 'actions/checkout@v4.1.1' },
+				{ uses: 'actions/checkout@latest' },
 				{
-					uses: 'actions/setup-node@v4.0.2',
+					uses: 'actions/setup-node@latest',
 					with: {
 						'node-version': '${{matrix.node}}'
 					}
 				},
 				{
-					uses: 'pnpm/action-setup@v3.0.0',
+					uses: 'pnpm/action-setup@latest',
 					with: {
-						version: '8'
+						version: 'latest'
 					},
-					if: "${{ matrix.node >= 18 || matrix.node == 'latest' }}"
 				},
 				{
 					run: 'pnpm install'
@@ -39,17 +38,17 @@
 			name: 'coverage-ubuntu-latest-node-latest',
 			'runs-on': 'ubuntu-latest',
 			steps: [
-				{ uses: 'actions/checkout@v4.1.1' },
+				{ uses: 'actions/checkout@latest' },
 				{
-					uses: 'actions/setup-node@v4.0.2',
+					uses: 'actions/setup-node@latest',
 					with: {
 						'node-version': 'latest'
 					}
 				},
 				{
-					uses: 'pnpm/action-setup@v3.0.0',
+					uses: 'pnpm/action-setup@latest',
 					with: {
-						version: '8'
+						version: 'latest'
 					},
 				},
 				{
@@ -59,7 +58,7 @@
 					run: 'pnpm do-ci'
 				},
 				{
-					uses: 'coverallsapp/github-action@v2.2.3',
+					uses: 'coverallsapp/github-action@latest',
 					with: {
 						"github-token": '${{secrets.GITHUB_TOKEN}}',
 						"file": 'coverage/lcov.txt',
