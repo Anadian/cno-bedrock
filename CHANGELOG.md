@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.1.0](https://github.com/Anadian/cno-bedrock/compare/v0.0.5...v0.1.0) (2026-11-29)
+
+
+### Features
+
+* Big additions including cno-files, cno-test* and plenty more cno-utility functions. ([be656e7](https://github.com/Anadian/cno-bedrock/commit/be656e7ecf2168bbee571467be387ee6b8673797))
+* Finally got cno-sha2-256 working. ([d0567b2](https://github.com/Anadian/cno-bedrock/commit/d0567b219c2deea2d7dd59c95f4b2c0b978541c0))
+* TimedCacheMap ([6622f99](https://github.com/Anadian/cno-bedrock/commit/6622f9979d881d0015fb672bbb28eab1a90fc352))
+
+
+### Bug Fixes
+
+* Exports for previous commit. ([1aa8ab2](https://github.com/Anadian/cno-bedrock/commit/1aa8ab2054ce82331c07e5d73b224b8eb496ab5b))
+
+
+### Refactoring
+
+* Moved isStrictlyNotEqual and isNullOrEmpty to utility to clean up lib.js ([ca740a7](https://github.com/Anadian/cno-bedrock/commit/ca740a7e6601c00b5806504b22facc887e74cd73))
+
+
+### Tests
+
+* Basic usage test for `cno-tree`. ([e1ff4af](https://github.com/Anadian/cno-bedrock/commit/e1ff4af076826dd3f3a3a41d5ed7e412b87cbbb5))
+* Completed tests and coverage for `cno-math`. ([17e37e4](https://github.com/Anadian/cno-bedrock/commit/17e37e4ae7a7dfc529a34a2e937e88f04d9cc14d))
+* Tests for `cno-vector.js` ([0cda317](https://github.com/Anadian/cno-bedrock/commit/0cda317157cd33e16139e1d55e46c55ac69c598f))
+
 ### [0.0.5](https://github.com/Anadian/cno-bedrock/compare/v0.0.4...v0.0.5) (2025-11-08)
 
 
