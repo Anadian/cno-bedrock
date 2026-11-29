@@ -677,7 +677,7 @@ TestNS.test( 'TreeItem.prototype.processAsync', async function( t ){
 		containsOnlyNames( findChildByName( findChildByName( excluded_root, 'sub' ), 'nested' ), [] );
 		// Excluding by root-relative path also works.
 		var path_excluded_root = defaultExport.TreeItem( { path: FIXTURE.path } );
-		await path_excluded_root.processAsync( { recursive: true, rootPath: FIXTURE.path, excludeRegExpArray: [ /sub\/nested/ ] } );
+		await path_excluded_root.processAsync( { recursive: true, rootPath: FIXTURE.path, excludeRegExpArray: [ new RegExp( `sub${PathNS.sep}nested` ) ] } );
 		containsOnlyNames( findChildByName( path_excluded_root, 'sub' ), [ 'c.bin' ] );
 		// `maxDepth` limits descent: children are listed, descendants aren't.
 		var depth_root = defaultExport.TreeItem( { path: FIXTURE.path } );
