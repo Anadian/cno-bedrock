@@ -652,6 +652,7 @@ TestNS.test( 'TreeItem.prototype.stat/hash', async function( t ){
 	}
 } );
 TestNS.test( 'TreeItem.prototype.processAsync', async function( t ){
+	var return_error = null;
 	await createFixture();
 	try{
 		// Non-recursive processing stats only the root.
@@ -676,9 +677,19 @@ TestNS.test( 'TreeItem.prototype.processAsync', async function( t ){
 		containsOnlyNames( findChildByName( excluded_root, 'sub' ), [ 'c.bin', 'nested' ] );
 		containsOnlyNames( findChildByName( findChildByName( excluded_root, 'sub' ), 'nested' ), [] );
 		// Excluding by root-relative path also works.
-		var path_excluded_root = defaultExport.TreeItem( { path: FIXTURE.path } );
-		await path_excluded_root.processAsync( { recursive: true, rootPath: FIXTURE.path, excludeRegExpArray: [ new RegExp( PathNS.join( 'sub\\', 'nested' ) ) ] } ); // Still cause an error on Windows CI.
-		containsOnlyNames( findChildByName( path_excluded_root, 'sub' ), [ 'c.bin' ] );
+		var path_excluded_root = [];
+		var exclude_path = '';
+		var exclude_regexp = null;
+		try{
+			path_excluded_root = defaultExport.TreeItem( { path: FIXTURE.path } );
+			exclude_path = PathNS.join( 'sub\\', 'nested' );
+			exclude_regexp = new RegExp( exclude_path );
+			await path_excluded_root.processAsync( { recursive: true, rootPath: FIXTURE.path, excludeRegExpArray: [ exclude_regexp ] } ); // Still causes an error on Windows CI.
+			containsOnlyNames( findChildByName( path_excluded_root, 'sub' ), [ 'c.bin' ] );
+		} catch( error ){
+			return_error = new Error( `For path_excluded_root=${path_excluded_root} exclude_path=${exclude_path} exclude_regexp=${exclude_regexp}, caught error: ${error}`, { cause: error } );
+			throw return_error;
+		}
 		// `maxDepth` limits descent: children are listed, descendants aren't.
 		var depth_root = defaultExport.TreeItem( { path: FIXTURE.path } );
 		await depth_root.processAsync( { recursive: true, maxDepth: 1 } );
