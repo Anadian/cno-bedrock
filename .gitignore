@@ -3,3 +3,4 @@ coverage/**
 temp/**
 tmp/**
 ai-tmp/**
+*tmp
