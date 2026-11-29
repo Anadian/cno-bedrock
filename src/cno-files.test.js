@@ -39,6 +39,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	import FSNS from 'node:fs/promises';
 	import PathNS from 'node:path';
 	import OSNS from 'node:os';
+	import URLNS from 'node:url';
 	//## External
 
 //# Constants
@@ -220,13 +221,13 @@ TestNS.test( 'getHJSONFromObject', async function( t ){
 		name: 'success',
 		success: true,
 		args: [ { a: true } ],
-		expected: '{\n\t"a": true\n}'
+		expected: `{${OSNS.EOL}\t"a": true${OSNS.EOL}}`
 	} );
 	tm.addCondition( {
 		name: 'success-custom-options',
 		success: true,
 		args: [ { a: 1 }, { bracesSameLine: true, quotes: 'all', separator: true, space: '\t' } ],
-		expected: '{\n\t"a": 1\n}'
+		expected: `{${OSNS.EOL}\t"a": 1${OSNS.EOL}}`
 	} );
 	await tm.run();
 } );
@@ -286,6 +287,10 @@ TestNS.test( 'getUnixTypeFromStatObject', async function( t ){
 		[ 'S_IFLNK', 'symbolic-link' ],
 		[ 'S_IFSOCK', 'socket' ]
 	] ){
+		// Some `S_IF*` constants are not defined on Windows; skip those.
+		if( FSNS.constants[flag_name] === undefined ){
+			continue;
+		}
 		tm.addCondition( {
 			name: flag_name,
 			success: true,
@@ -370,8 +375,8 @@ TestNS.test( 'getDirectoryFromPath', async function( t ){
 	tm.addFunction( { name: 'defaultExport', func: defaultExport.getDirectoryFromPath } );
 	tm.addFunction( { name: 'namespaceExport', func: namespaceExport.getDirectoryFromPath } );
 	tm.addCondition( { name: 'null', success: true, args: [], expected: PathNS.dirname( PathNS.normalize( '..' ) ) } );
-	tm.addCondition( { name: 'simple', success: true, args: [ '/tmp/foo/bar.txt' ], expected: '/tmp/foo' } );
-	tm.addCondition( { name: 'unnormalised', success: true, args: [ '/tmp/foo/../bar.txt' ], expected: '/tmp' } );
+	tm.addCondition( { name: 'simple', success: true, args: [ '/tmp/foo/bar.txt' ], expected: PathNS.dirname( PathNS.normalize( '/tmp/foo/bar.txt' ) ) } );
+	tm.addCondition( { name: 'unnormalised', success: true, args: [ '/tmp/foo/../bar.txt' ], expected: PathNS.dirname( PathNS.normalize( '/tmp/foo/../bar.txt' ) ) } );
 	await tm.run();
 } );
 TestNS.test( 'getPathFromRoot', async function( t ){
@@ -563,7 +568,7 @@ TestNS.test( 'TreeItem', async function( t ){
 	AssertNS.deepStrictEqual( item.name, 'thing' );
 	AssertNS.deepStrictEqual( item.relativePath, '/tmp/thing' );
 	AssertNS.deepStrictEqual( item.absolutePath, PathNS.resolve( '/tmp/thing' ) );
-	AssertNS.deepStrictEqual( item.url.href, new URL( `file://${PathNS.resolve( '/tmp/thing' )}` ).href );
+	AssertNS.deepStrictEqual( item.url.href, URLNS.pathToFileURL( PathNS.resolve( '/tmp/thing' ) ).href );
 	AssertNS.deepStrictEqual( item.children, [] );
 	// A `path` alone derives the name from the path's basename.
 	AssertNS.deepStrictEqual( defaultExport.TreeItem( { path: '/tmp/thing.txt' } ).name, 'thing.txt' );
@@ -582,7 +587,7 @@ TestNS.test( 'TreeItem', async function( t ){
 	AssertNS.deepStrictEqual( explicit.size, 5 );
 	// Setting `absolutePath` invalidates the cached `url`, forcing it to be re-derived.
 	explicit.absolutePath = '/other';
-	AssertNS.deepStrictEqual( explicit.url.href, new URL( 'file:///other' ).href );
+	AssertNS.deepStrictEqual( explicit.url.href, URLNS.pathToFileURL( PathNS.resolve( '/other' ) ).href );
 	// `size` falls back to the stat object's `size`.
 	var with_stat = defaultExport.TreeItem( { statObject: { mode: FSNS.constants.S_IFREG, size: 42 } } );
 	AssertNS.deepStrictEqual( with_stat.unixType, 'file' );
@@ -682,9 +687,9 @@ TestNS.test( 'TreeItem.prototype.processAsync', async function( t ){
 		var exclude_regexp = null;
 		try{
 			path_excluded_root = defaultExport.TreeItem( { path: FIXTURE.path } );
-			exclude_path = PathNS.join( 'sub\\', 'nested' );
-			exclude_regexp = new RegExp( exclude_path );
-			await path_excluded_root.processAsync( { recursive: true, rootPath: FIXTURE.path, excludeRegExpArray: [ exclude_regexp ] } ); // Still causes an error on Windows CI.
+			exclude_path = PathNS.join( 'sub', 'nested' );
+			exclude_regexp = new RegExp( exclude_path.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) );
+			await path_excluded_root.processAsync( { recursive: true, rootPath: FIXTURE.path, excludeRegExpArray: [ exclude_regexp ] } );
 			containsOnlyNames( findChildByName( path_excluded_root, 'sub' ), [ 'c.bin' ] );
 		} catch( error ){
 			return_error = new Error( `For path_excluded_root=${path_excluded_root} exclude_path=${exclude_path} exclude_regexp=${exclude_regexp}, caught error: ${error}`, { cause: error } );
