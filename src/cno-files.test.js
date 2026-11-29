@@ -762,7 +762,7 @@ TestNS.test( 'TreeItem.prototype.aggregate', async function( t ){
 		sorted_root.aggregate( { sortBySize: true } );
 		for( const node of [ sorted_root, findChildByName( sorted_root, 'sub' ) ] ){
 			for( var index = 1; index < node.children.length; index++ ){
-				AssertNS.ok( node.children[index - 1].totalSize >= node.children[index].totalSize );
+				AssertNS.assertTruthy( node.children[index - 1].totalSize >= node.children[index].totalSize );
 			}
 		}
 	} finally{
@@ -802,7 +802,7 @@ TestNS.test( 'dirstat', async function( t ){
 		containsOnlyNames( root, [ 'a.txt', 'b.txt', 'link.txt', 'empty', 'sub' ] );
 		containsOnlyNames( findChildByName( findChildByName( root, 'sub' ), 'nested' ), [ 'd.txt' ] );
 		AssertNS.deepStrictEqual( findChildByName( root, 'a.txt' ).size, FIXTURE.sizes['a.txt'] );
-		AssertNS.ok( findChildByName( root, 'sub' ).size < FIXTURE.directorySizeUpperBound );
+		AssertNS.assertLessThan( findChildByName( root, 'sub' ).size, FIXTURE.directorySizeUpperBound );
 		// Symlinks are followed by default.
 		AssertNS.deepStrictEqual( findChildByName( root, 'link.txt' ).unixType, 'file' );
 		AssertNS.deepStrictEqual( findChildByName( root, 'link.txt' ).size, FIXTURE.sizes['a.txt'] );
@@ -837,7 +837,7 @@ TestNS.test( 'dirstat', async function( t ){
 		// `sortBySize` orders children largest-first.
 		var sorted = await defaultExport.dirstat( { path: FIXTURE.path, sortBySize: true } );
 		for( var index = 1; index < sorted.children.length; index++ ){
-			AssertNS.ok( sorted.children[index - 1].totalSize >= sorted.children[index].totalSize );
+			AssertNS.assertTruthy( sorted.children[index - 1].totalSize >= sorted.children[index].totalSize );
 		}
 		// A single file can be processed as its own root.
 		var file_root = await defaultExport.dirstat( { path: PathNS.join( FIXTURE.path, 'a.txt' ) } );
