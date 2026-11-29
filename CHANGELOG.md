@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.1.1](https://github.com/Anadian/cno-bedrock/compare/v0.1.0...v0.1.1) (2026-11-29)
+
+
+### Features
+
+* Added LessThanOrEqual and GreaterThanOrEqual to asserts. ([80878a2](https://github.com/Anadian/cno-bedrock/commit/80878a2a16c3514996be6f26d4f12519491c70eb))
+
+
+### Chores
+
+* Updated GitHub Actions. ([14defe8](https://github.com/Anadian/cno-bedrock/commit/14defe8ccda7aabc351e0709c04b0df75058e53e))
+* Updated GitHub Actions. ([190d917](https://github.com/Anadian/cno-bedrock/commit/190d917e74abf7c6d9f3334595a3f8e3a7fb2413))
+
 ## [0.1.0](https://github.com/Anadian/cno-bedrock/compare/v0.0.5...v0.1.0) (2026-11-29)
 
 
