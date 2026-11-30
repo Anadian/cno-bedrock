@@ -231,9 +231,9 @@ export default function Vector( input_options ){
 				if( this.length >= 5 ){
 					this.dim[5] = value;
 				} else{
-					console.log( `Vector:d:set before ${this.direction} value ${value}` );
+					this?.logger?.log( `Vector:d:set before ${this.direction} value ${value}` );
 					this.direction = value;
-					console.log( `Vector:d:set after ${this.direction}` );
+					this?.logger?.log( `Vector:d:set after ${this.direction}` );
 				}
 			}
 		},
@@ -378,9 +378,9 @@ export default function Vector( input_options ){
 		direction: {
 			get(){ return this.angleDegreesNorthClockwise; },
 			set( value ){
-				console.log( `Vector:direction:set before=${this.angleDegreesNorthClockwise} value=${value}` );
+				this?.logger?.log( `Vector:direction:set before=${this.angleDegreesNorthClockwise} value=${value}` );
 				this.angleDegreesNorthClockwise = value;
-				console.log( `Vector:direction:set after=${this.angleDegreesNorthClockwise}` );
+				this?.logger?.log( `Vector:direction:set after=${this.angleDegreesNorthClockwise}` );
 			}
 		},
 		g: {
@@ -552,11 +552,11 @@ export default function Vector( input_options ){
 			},
 			set( value ){
 				var radius = this.radius;
-				console.log( `Vector:angleRadiansEastAnti:set before x=${this.x} y=${this.y} radius=${radius} value=${value}` );
+				this?.logger?.log( `Vector:angleRadiansEastAnti:set before x=${this.x} y=${this.y} radius=${radius} value=${value}` );
 				this.x = radius * Math.cos( value );
-				console.log( `Vector:angleRadiansEastAnti:set during x=${this.x} y=${this.y} radius=${radius} value=${value}` );
+				this?.logger?.log( `Vector:angleRadiansEastAnti:set during x=${this.x} y=${this.y} radius=${radius} value=${value}` );
 				this.y = radius * Math.sin( value );
-				console.log( `Vector:angleRadiansEastAnti:set after x=${this.x} y=${this.y} radius=${radius} value=${value}` );
+				this?.logger?.log( `Vector:angleRadiansEastAnti:set after x=${this.x} y=${this.y} radius=${radius} value=${value}` );
 			}
 		},
 		angleRadiansNorthClockwise: {
@@ -565,9 +565,9 @@ export default function Vector( input_options ){
 			},
 			set( value ){
 				var normalised_value = overflow( HALF_PI - value, 0, TAU );
-				console.log( `Vector:angleRadiansNorthClockwise:set before=${this.angleRadiansEastAnti} value=${value} normalised=${normalised_value}` );
+				this?.logger?.log( `Vector:angleRadiansNorthClockwise:set before=${this.angleRadiansEastAnti} value=${value} normalised=${normalised_value}` );
 				this.angleRadiansEastAnti = normalised_value;
-				console.log( `Vector:angleRadiansNorthClockwise:set after=${this.angleRadiansEastAnti}` );
+				this?.logger?.log( `Vector:angleRadiansNorthClockwise:set after=${this.angleRadiansEastAnti}` );
 			}
 		},
 		angleDegreesEastAnti: {
@@ -575,9 +575,9 @@ export default function Vector( input_options ){
 				return this.angleRadiansEastAnti * RAD_TO_DEG;
 			},
 			set( value ){
-				console.log( `Vector:angleDegreesEastAnti:set before=${this.angleDegreesEastAnti} degrees=${value} radians=${value * DEG_TO_RAD}` );
+				this?.logger?.log( `Vector:angleDegreesEastAnti:set before=${this.angleDegreesEastAnti} degrees=${value} radians=${value * DEG_TO_RAD}` );
 				this.angleRadiansEastAnti = value * DEG_TO_RAD;
-				console.log( `Vector:angleDegreesEastAnti:set after=${this.angleDegreesEastAnti}` );
+				this?.logger?.log( `Vector:angleDegreesEastAnti:set after=${this.angleDegreesEastAnti}` );
 			}
 		},
 		angleDegreesNorthClockwise: {
@@ -586,9 +586,9 @@ export default function Vector( input_options ){
 				return this.angleRadiansNorthClockwise * RAD_TO_DEG;
 			},
 			set( value ){
-				console.log( `Vector:angleDegreesNorthClockwise:set before=${this.angleRadiansNorthClockwise} degrees=${value} radians=${value * DEG_TO_RAD}` );
+				this?.logger?.log( `Vector:angleDegreesNorthClockwise:set before=${this.angleRadiansNorthClockwise} degrees=${value} radians=${value * DEG_TO_RAD}` );
 				this.angleRadiansNorthClockwise = value * DEG_TO_RAD;
-				console.log( `Vector:angleDegreesNorthClockwise:set after=${this.angleRadiansNorthClockwise}` );
+				this?.logger?.log( `Vector:angleDegreesNorthClockwise:set after=${this.angleRadiansNorthClockwise}` );
 			}
 		}
 	} );
@@ -968,10 +968,10 @@ Vector.normal = function( vecA, vecB ){
 	return _return;
 }
 Vector.cross = function( vecA, vecB ){
-	//console.log(`${vecA} ${vecB}`);
+	//this?.logger?.log(`${vecA} ${vecB}`);
 	var normal = Vector.normal( vecA, vecB );
 	var angle = Vector.angleBetween( vecA, vecB );
-	//console.log( normal, angle );
+	//this?.logger?.log( normal, angle );
 	return new Vector( [ 0, 0, ( vecA.magnitude * vecB.magnitude * Math.sin( angle ) * normal ) ] );
 };
 Vector.slice = function( vector, start, end ){
@@ -1031,23 +1031,23 @@ for( let i = 1; i <= 6; i++ ){
 	} );
 	Object.defineProperty( Vector, `ORIGIN_VECTOR_${dimensions}D`, {
 		get(){
-			console.log( `Vector.ORIGIN_VECTOR_${dimensions}D:get` ); 
+			//this?.logger?.log( `Vector.ORIGIN_VECTOR_${dimensions}D:get` ); 
 			assertGreaterThan( dimensions, 0 );
 			assertLessThan( dimensions, 7 );
 			var _return = Vector.originFromDimensions( dimensions );
-			console.log( `Vector.ORIGIN_VECTOR_${dimensions}D:get returned ${_return}` );
+			//this?.logger?.log( `Vector.ORIGIN_VECTOR_${dimensions}D:get returned ${_return}` );
 			return _return;
 		}
 	} );
 	Object.defineProperty( Vector, `IDENTITY_VECTOR_${dimensions}D`, {
 		get(){
-			console.log( `Vector.IDENTITY_VECTOR_${dimensions}D:get` ); 
+			//this?.logger?.log( `Vector.IDENTITY_VECTOR_${dimensions}D:get` ); 
 			assertGreaterThan( dimensions, 0 );
 			assertLessThan( dimensions, 7 );
 			var _return = Vector.identityFromDimensions( dimensions );
-			console.log( `Vector.IDENTITY_VECTOR_${dimensions}D:get returned ${_return}` );
+			//this?.logger?.log( `Vector.IDENTITY_VECTOR_${dimensions}D:get returned ${_return}` );
 			return _return;
 		}
 	} );
-	console.log( `for ${dimensions}: ${Vector[`ORIGIN_ARRAY_${dimensions}D`]} ${Vector[`IDENTITY_ARRAY_${dimensions}D`]} ${Vector[`ORIGIN_VECTOR_${dimensions}D`]} ${Vector[`IDENTITY_VECTOR_${dimensions}D`]}`);
+	//this?.logger?.log( `for ${dimensions}: ${Vector[`ORIGIN_ARRAY_${dimensions}D`]} ${Vector[`IDENTITY_ARRAY_${dimensions}D`]} ${Vector[`ORIGIN_VECTOR_${dimensions}D`]} ${Vector[`IDENTITY_VECTOR_${dimensions}D`]}`);
 }

@@ -64,6 +64,7 @@ Object.defineProperties( SORT_FUNCTIONS, {
 		}
 	}
 } );
+
 //## Errors
 
 //# Global Variables
