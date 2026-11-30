@@ -50,7 +50,7 @@ const FILENAME = 'lib.js';
 
 // Exports
 
-const NAMESPACE = { ...Time, ...Utility, ...NOOP, ...Assert };
+const NAMESPACE = { ...Time, ...Utility, ...NOOP, ...Assert, ...Math, ...Files, ...Bytes };
 Object.defineProperties( NAMESPACE, {
 	time: {
 		value: Time,
@@ -68,6 +68,18 @@ Object.defineProperties( NAMESPACE, {
 		value: Assert,
 		enumerable: true
 	},
+	math: {
+		value: Math,
+		enumerable: true
+	},
+	files: {
+		value: Files,
+		enumerable: true
+	},
+	bytes: {
+		value: Bytes,
+		enumerable: true
+	},
 	deriveOptions: {
 		value: deriveOptions,
 		enumerable: true
@@ -80,6 +92,9 @@ export * from './cno-utility.js';
 export * from './cno-noop.js';
 export * from './cno-options.js';
 export * from './cno-assert.js';
+export * from './cno-math.js';
+export * from './cno-files.js';
+export * from './cno-bytes.js';
 
 // lib.js EOF
 
