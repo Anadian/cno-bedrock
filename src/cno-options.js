@@ -172,6 +172,7 @@ Object.defineProperties( deriveOptions, {
 } );
 
 export default deriveOptions;
+export { deriveOptions };
 
 // cno-options.js EOF
 

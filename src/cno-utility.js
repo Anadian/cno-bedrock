@@ -46,22 +46,26 @@ Object.defineProperties( SORT_FUNCTIONS, {
 	LOWEST_FIRST_FUNCTION: {
 		value: ( a, b ) => {
 			return a - b;
-		}
+		},
+		enumerable: true
 	},
 	HIGHEST_FIRST_FUNCTION: {
 		value: ( a, b ) => {
 			return b - a;
-		}
+		},
+		enumerable: true
 	},
 	SMALLEST_FIRST_FUNCTION: {
 		value: ( a, b ) => {
 			return Math.abs(a) - Math.abs(b);
-		}
+		},
+		enumerable: true
 	},
 	LARGEST_FIRST_FUNCTION: {
 		value: ( a, b ) => {
 			return Math.abs(b) - Math.abs(a);
-		}
+		},
+		enumerable: true
 	}
 } );
 

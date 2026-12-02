@@ -31,9 +31,9 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 //# Dependencies
 	//## Internal
 	import deriveOptions from './cno-options.js';
+	import Tree, { addSizes } from './cno-tree.js';
 	import { getSHA256FromFilePath, getBase16FromBuffer, getBase64FromBuffer } from './cno-bytes.js';
-	import { isDefined } from './cno-utility.js';
-	import TimedCacheMap from './cno-timed-cache-map.js';
+	import { isDefined, formatObject } from './cno-utility.js';
 	//## Standard
 	import FSNS from 'node:fs/promises';
 	import PathNS from 'node:path';
@@ -410,34 +410,6 @@ function isExcludedFromPath( name, relative_path, exclude_regexp_array = [] ){
 	return false;
 }
 /**
-### addSizes
-> Adds two apparent-size values together, supporting any mix of number- and `BigInt`-valued sizes (as produced by `stat`ing with `bigint: true`).
-
-#### Parametres
-| name | type | description |
-| --- | --- | --- |
-| a | number\|BigInt | The first augend; `null` and `undefined` are treated as `0`. |
-| b | number\|BigInt | The second augend; `null` and `undefined` are treated as `0`. |
-
-#### Returns
-| type | description |
-| --- | --- |
-| number\|BigInt | The sum; `BigInt` if either augend is a `BigInt`, number otherwise. |
-
-#### History
-| version | change |
-| --- | --- |
-| 0.1.1 | Introduced. |
-*/
-function addSizes( a, b ){
-	var left = a ?? 0;
-	var right = b ?? 0;
-	if( typeof( left ) === 'bigint' || typeof( right ) === 'bigint' ){
-		return BigInt( left ) + BigInt( right );
-	}
-	return left + right;
-}
-/**
 ### createChildThis
 > Creates a new [TreeItem](#treeitem) with the given options and this item as its parent, and returns it. Meant to be used (via `TreeItem.prototype.createChildItem`) with `this` bound to a `TreeItem`.
 
@@ -457,8 +429,7 @@ function addSizes( a, b ){
 | 0.1.1 | WIP |
 */
 function createChildThis( child_options = null ){
-	var options = { ...( child_options ?? {} ), parentItem: this };
-	return new TreeItem( options );
+	return this.createChildNode( child_options );
 }
 /**
 ### statThis
@@ -637,85 +608,7 @@ function hashThis( input_options = null ){
 | 0.1.1 | Fixed option derivation and deferred `unixType` checks until after statting; added exclusion, depth control, and resolving to the item. |
 */
 function processAsyncThis( input_options = null ){
-	const FUNCTION_NAME = 'processAsyncThis';
-	const DEFAULT_OPTIONS = {
-		recursive: false, // Whether to descend into child directories.
-		stat: true, // Whether to stat each item.
-		statOptions: null, // Options passed to `stat` for each item.
-		hash: false, // Whether to hash regular files.
-		hashOptions: null, // Options passed to `hash`.
-		formatOptions: null, // Options passed to `hash`.
-		excludeRegExpArray: [], // An array of `RegExp` objects used to omit entries by name or root-relative path.
-		readdirOptions: null, // Options passed to `getDirentArrayFromDirectoryPath`.
-		maxDepth: Number.POSITIVE_INFINITY, // The maximum depth to descend into child directories.
-		depth: 0, // The depth of the item itself within the tree.
-		rootPath: null // The absolute path of the root of the tree; dynamically defaults to the item's own absolute path.
-	};// Variables
-	var _return = null;
-	var return_error = null;
-	var options = {};
-	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${this?.absolutePath}`});
-	// Options
-	options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS, ( pre_dynamic ) => {
-		var post_dynamic = {};
-		post_dynamic.rootPath = isDefined( pre_dynamic.rootPath ) === true ? pre_dynamic.rootPath : this.absolutePath;
-		return post_dynamic;
-	} );
-	// Parametre checks
-	if( Array.isArray( options.excludeRegExpArray ) !== true ){
-		return_error = new TypeError('Option "excludeRegExpArray" is not of type Array.');
-		return_error.code = 'ERR_INVALID_ARG_TYPE';
-		throw return_error;
-	}
-	for( const regexp of options.excludeRegExpArray ){
-		if( !( regexp instanceof RegExp ) ){
-			return_error = new TypeError(`Option "excludeRegExpArray" contains a non-RegExp value: ${regexp}`);
-			return_error.code = 'ERR_INVALID_ARG_VALUE';
-			throw return_error;
-		}
-	}
-	if( typeof( options.maxDepth ) !== 'number' || Number.isNaN( options.maxDepth ) || options.maxDepth < 0 ){
-		return_error = new TypeError('Option "maxDepth" is not a number greater than or equal to zero.');
-		return_error.code = 'ERR_INVALID_ARG_TYPE';
-		throw return_error;
-	}
-	if( options.noop === true ){
-		return Promise.resolve( this );
-	}
-	// Function
-	_return = Promise.resolve( this );
-	if( options.stat === true ){
-		_return = _return.then( ( item ) => item.stat( options.statOptions ), null );
-	}
-	_return = _return.then(
-		( item ) => {
-			if( item.unixType === 'file' && options.hash === true ){
-				return item.hash( { hashOptions: options.hashOptions, formatOptions: options.formatOptions } ).then( () => item );
-			} else if( item.unixType === 'directory' && options.recursive === true && options.depth < options.maxDepth ){
-				return getDirentArrayFromDirectoryPath( item.absolutePath, options.readdirOptions ).then(
-					( dirent_array ) => {
-						var child_promises = [];
-						for( const dirent of dirent_array ){
-							var child_path = PathNS.join( item.absolutePath, dirent.name );
-							var relative_path = PathNS.relative( options.rootPath, child_path );
-							if( isExcludedFromPath( dirent.name, relative_path, options.excludeRegExpArray ) === true ){
-								continue;
-							}
-							var child_index = item.addChild( { direntObject: dirent } );
-							child_promises.push( item.children[child_index].processAsync( { ...options, depth: options.depth + 1 } ) );
-						}
-						return Promise.all( child_promises ).then( () => item );
-					},
-					null
-				);
-			}
-			return Promise.resolve( item );
-		},
-		null
-	);
-	// Return
-	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${_return}`});
-	return _return;
+	return Tree.prototype.processAsync.call( this, input_options );
 } // processAsyncThis
 /**
 ### aggregateThis
@@ -742,54 +635,7 @@ function processAsyncThis( input_options = null ){
 | 0.1.1 | Introduced. |
 */
 function aggregateThis( input_options = null ){
-	const FUNCTION_NAME = 'aggregateThis';
-	const DEFAULT_OPTIONS = {
-		sortBySize: false // Whether to sort every directory's children by `totalSize`, largest first.
-	};// Variables
-	var options = {};
-	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${this?.absolutePath}`});
-	// Options
-	options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
-	// Function
-	const accumulate_subtree = ( node ) => {
-		var total_size = node.size ?? 0;
-		var file_count = 0;
-		var directory_count = 0;
-		var other_count = 0;
-		if( node.unixType === 'file' ) file_count = 1;
-		else if( node.unixType === 'directory' ) directory_count = 1;
-		else if( isDefined( node.unixType ) === true ) other_count = 1;
-		for( const child of node.children ){
-			var child_totals = accumulate_subtree( child );
-			total_size = addSizes( total_size, child_totals.totalSize );
-			file_count += child_totals.fileCount;
-			directory_count += child_totals.directoryCount;
-			other_count += child_totals.otherCount;
-		}
-		node.totalSize = total_size;
-		node.fileCount = file_count;
-		node.directoryCount = directory_count;
-		node.otherCount = other_count;
-		return { totalSize: total_size, fileCount: file_count, directoryCount: directory_count, otherCount: other_count };
-	};
-	const distribute = ( node, parent_total_size ) => {
-		if( options.sortBySize === true ){
-			node.children.sort( ( a, b ) => Number( b.totalSize ) - Number( a.totalSize ) );
-		}
-		if( parent_total_size == null || Number( parent_total_size ) === 0 ){
-			node.percentageOfParent = 100;
-		} else{
-			node.percentageOfParent = ( Number( node.totalSize ) / Number( parent_total_size ) ) * 100;
-		}
-		for( const child of node.children ){
-			distribute( child, node.totalSize );
-		}
-	};
-	accumulate_subtree( this );
-	distribute( this, null );
-	// Return
-	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${this?.absolutePath}`});
-	return this;
+	return Tree.prototype.aggregate.call( this, input_options );
 }
 /**
 ### serialiseThis
@@ -816,41 +662,7 @@ function aggregateThis( input_options = null ){
 | 0.1.1 | Rewrote; now returns a JSON-safe object. |
 */
 function serialiseThis( input_options = null ){
-	const FUNCTION_NAME = 'serialiseThis';
-	const DEFAULT_OPTIONS = {
-		recursive: true // Whether to include the serialised `children` of the item.
-	};// Variables
-	var options = {};
-	var serialise_value = ( value ) => ( typeof( value ) === 'bigint' ? value.toString() : value );
-	// Options
-	options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS );
-	// Function
-	var output_object = {
-		name: this.name,
-		relativePath: this.relativePath,
-		absolutePath: this.absolutePath,
-		url: String( this.url ),
-		unixType: this.unixType ?? null,
-		size: serialise_value( this.size )
-	};
-	if( isDefined( this.sha256 ) === true ){
-		output_object.sha256 = this.sha256;
-	}
-	if( isDefined( this.totalSize ) === true ){
-		output_object.totalSize = serialise_value( this.totalSize );
-		output_object.fileCount = this.fileCount;
-		output_object.directoryCount = this.directoryCount;
-		output_object.otherCount = this.otherCount;
-		output_object.percentageOfParent = this.percentageOfParent;
-	}
-	if( options.recursive === true ){
-		output_object.children = this.children.map( ( child ) => child.serialise( { recursive: true } ) );
-	} else{
-		output_object.children = [];
-	}
-	// Return
-	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned object with ${output_object.children.length} children.`});
-	return output_object;
+	return Tree.prototype.serialise.call( this, input_options );
 }
 /**
 ### getNameFromPath
@@ -940,7 +752,7 @@ function getDirectoryFromPath( input_path = null ){
 } // getDirectoryFromPath
 /**
 ### TreeItem
-> Smart constructor for a node of a filesystem tree: pairs a name and path with lazily-derived [`file://` URL](https://nodejs.org/api/url.html#urlpathtofileurlpath), `unixType`, [`stat`](https://nodejs.org/api/fs.html#class-stats) object, and apparent `size` properties, plus an array of child `TreeItem`s. Can also be called without `new`.
+> Filesystem tree node. Extends [Tree](./cno-tree.js) with a name and path, a lazily-derived [`file://` URL](https://nodejs.org/api/url.html#urlpathtofileurlpath), `unixType`, a [`stat`](https://nodejs.org/api/fs.html#class-stats) object, apparent `size`, `dirent` handling, stat/hash, and filesystem traversal. Can also be called without `new`.
 
 #### Parametres
 | name | type | description |
@@ -955,22 +767,20 @@ function getDirectoryFromPath( input_path = null ){
 | relativePath | string | dynamic | The path of the entry, either absolute or relative to the process's working directory; defaults to `parentItem`'s `relativePath` joined with `name`, then to `''` (which resolves to the working directory). |
 | absolutePath | string | [PathNS.resolve](https://nodejs.org/api/path.html#pathresolvepaths)(`relativePath`) (dynamic) | The absolute path of the entry. |
 | url | [URL](https://nodejs.org/api/url.html#class-url) | [URLNS.pathToFileURL](https://nodejs.org/api/url.html#urlpathtofileurlpath)(`absolutePath`) (dynamic) | The `file://` URL of the entry. |
-| parentItem | object | null | The `TreeItem` this entry is a child of. |
+| parentItem | object | null | The `TreeItem` this entry is a child of; alias of `parentObject`. |
+| parentObject | object | null | The generic `Tree` parent; `parentItem` is its alias. |
 | direntObject | object | null | A [`Dirent`](https://nodejs.org/api/fs.html#class-dirent) object; sets `name`, `relativePath`, and `unixType` from it. |
 | statObject | object | null | A [`stat`](https://nodejs.org/api/fs.html#class-stats) object; sets `unixType` from its `mode`. |
 | unixType | string | null | The kind of filesystem entry, e.g. `'file'`; see [getUnixTypeFromStatObject](#getunixtypefromstatobject). |
 | size | number\|BigInt | `statObject.size` (dynamic) | The apparent size of the entry in bytes. |
-| children | Array | [] | The child `TreeItem`s of this entry. |
+| children | Array | [] | The child nodes of this entry; alias of `childrenArray`. |
+| childrenArray | Array | [] | The generic `Tree` child array; `children` is its alias. |
 
 #### Properties
-> The following instance methods are also defined on every `TreeItem`:
+> `TreeItem` inherits child management and the generic algorithms from `Tree`: `countChildren`, `getChild`, `addChild`, `removeChild`, `childrenArray`, `children`, `parentObject`, `parentItem`, `processAsync`, `aggregate`, and `serialise`. The filesystem-specific methods are:
 - [`createChildItem`](#treeitemprototypecreatechilditem)
-- [`addChild`](#treeitemprototypeaddchild)
 - [`stat`](#treeitemprototypestat)
 - [`hash`](#treeitemprototypehash)
-- [`processAsync`](#treeitemprototypeprocessasync)
-- [`aggregate`](#treeitemprototypeaggregate)
-- [`serialise`](#treeitemprototypeserialise)
 
 #### Throws
 | code | type | condition |
@@ -980,26 +790,22 @@ function getDirectoryFromPath( input_path = null ){
 #### History
 | version | change |
 | --- | --- |
-| 0.1.1 | Rewrote: fixed the duplicated/broken property definitions, added `size` and the `aggregate`/`serialise` methods. |
+| 0.1.1 | Refactored to extend `Tree`; inherited child management and generic algorithms. |
 */
 function TreeItem( input_options ){
 	if( !new.target ){
 		return new TreeItem( input_options );
 	}
 	input_options = input_options ?? {};
+	Tree.initialise( this, {
+		parentObject: input_options.parentObject ?? input_options.parentItem ?? null,
+		childrenArray: input_options.childrenArray ?? input_options.children ?? []
+	} );
 	Object.defineProperties( this, {
-		_cache: {
-			value: new TimedCacheMap(),
-			writable: true
-		},
 		name: {
 			value: input_options.name ?? null,
 			writable: true,
 			enumerable: true
-		},
-		parentItem: {
-			value: input_options.parentItem ?? null,
-			writable: true
 		},
 		relativePath: {
 			enumerable: true,
@@ -1084,37 +890,6 @@ function TreeItem( input_options ){
 			set( value ){
 				return this._cache.set( 'size', value );
 			}
-		},
-		children: {
-			value: input_options.children ?? [],
-			writable: true,
-			configurable: true,
-			enumerable: true
-		},
-		createChildItem: {
-			value: createChildThis.bind( this )
-		},
-		addChild: {
-			value: ( child_options = null ) => {
-				var new_child = this.createChildItem( child_options );
-				this.children.push( new_child );
-				return this.children.length - 1;
-			}
-		},
-		stat: {
-			value: statThis.bind( this )
-		},
-		hash: {
-			value: hashThis.bind( this )
-		},
-		processAsync: {
-			value: processAsyncThis.bind( this )
-		},
-		aggregate: {
-			value: aggregateThis.bind( this )
-		},
-		serialise: {
-			value: serialiseThis.bind( this )
 		}
 	} );
 	// Parametre checks
@@ -1148,6 +923,93 @@ function TreeItem( input_options ){
 	// Return
 	return this;
 }
+
+TreeItem.prototype = Object.create( Tree.prototype );
+Object.defineProperty( TreeItem.prototype, 'constructor', {
+	value: TreeItem,
+	writable: true,
+	configurable: true
+} );
+TreeItem.prototype.stat = statThis;
+TreeItem.prototype.hash = hashThis;
+TreeItem.prototype.createChildItem = createChildThis;
+TreeItem.prototype.getSerialisableProperties = function(){
+	var serialise_value = ( value ) => ( typeof( value ) === 'bigint' ? value.toString() : value );
+	var output_object = {
+		name: this.name,
+		relativePath: this.relativePath,
+		absolutePath: this.absolutePath,
+		url: String( this.url ),
+		unixType: this.unixType ?? null,
+		size: serialise_value( this.size )
+	};
+	if( isDefined( this.sha256 ) === true ){
+		output_object.sha256 = this.sha256;
+	}
+	if( isDefined( this.totalSize ) === true ){
+		output_object.totalSize = serialise_value( this.totalSize );
+		output_object.fileCount = this.fileCount;
+		output_object.directoryCount = this.directoryCount;
+		output_object.otherCount = this.otherCount;
+		output_object.percentageOfParent = this.percentageOfParent;
+	}
+	return output_object;
+};
+TreeItem.prototype.validateProcessOptions = function( options ){
+	Tree.prototype.validateProcessOptions.call( this, options );
+	options.excludeRegExpArray = options.excludeRegExpArray ?? [];
+	if( Array.isArray( options.excludeRegExpArray ) !== true ){
+		var return_error = new TypeError('Option "excludeRegExpArray" is not of type Array.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	for( const regexp of options.excludeRegExpArray ){
+		if( !( regexp instanceof RegExp ) ){
+			return_error = new TypeError(`Option "excludeRegExpArray" contains a non-RegExp value: ${regexp}`);
+			return_error.code = 'ERR_INVALID_ARG_VALUE';
+			throw return_error;
+		}
+	}
+};
+TreeItem.prototype.getRootPath = function(){
+	return this.absolutePath;
+};
+TreeItem.prototype.processSelf = function( options ){
+	var _return = Promise.resolve( this );
+	if( options.stat !== false ){
+		_return = _return.then( () => this.stat( options.statOptions ), null );
+	}
+	_return = _return.then(
+		() => {
+			if( this.unixType === 'file' && options.hash === true ){
+				return this.hash( { hashOptions: options.hashOptions, formatOptions: options.formatOptions } ).then( () => this );
+			}
+			return this;
+		},
+		null
+	);
+	return _return;
+};
+TreeItem.prototype.populateChildren = function( options ){
+	var _return = Promise.resolve( this );
+	if( this.unixType === 'directory' ){
+		_return = getDirentArrayFromDirectoryPath( this.absolutePath, options.readdirOptions ).then(
+			( dirent_array ) => {
+				for( const dirent of dirent_array ){
+					var child_path = PathNS.join( this.absolutePath, dirent.name );
+					var relative_path = PathNS.relative( options.rootPath ?? this.absolutePath, child_path );
+					if( isExcludedFromPath( dirent.name, relative_path, options.excludeRegExpArray ?? [] ) === true ){
+						continue;
+					}
+					this.addChild( { direntObject: dirent } );
+				}
+				return this;
+			},
+			null
+		);
+	}
+	return _return;
+};
 /**
 ### TreeItem.prototype.createChildItem
 > Creates a new [TreeItem](#treeitem) with the given options and this item as its parent, and returns it.
@@ -1327,7 +1189,7 @@ TreeItem.createFromDirectory = function( input_directory = null ){
 }
 /**
 ### TreeRoot
-> Smart constructor for the root node of a filesystem tree; a minimal wrapper pairing a `name` with an empty `children` array. Can also be called without `new`.
+> Compatibility root node: a thin [Tree](./cno-tree.js) subclass with a default `name` of `'[root]'`. Its `children` alias delegates to `childrenArray`, and its implicit children are generic `Tree` nodes. Can also be called without `new`.
 
 #### Parametres
 | name | type | description |
@@ -1338,31 +1200,45 @@ TreeItem.createFromDirectory = function( input_directory = null ){
 | name | type | default | description |
 | --- | --- | --- | --- |
 | name | string | '[root]' | The name of the root node. |
-| children | Array | [] | The children of the root node. |
+| children | Array | [] | The children of the root node; alias of `childrenArray`. |
+| childrenArray | Array | [] | The generic `Tree` child array; `children` is its alias. |
+
+#### Properties
+> `TreeRoot` inherits child management and the generic algorithms from `Tree`. It is not `TreeItem`; its children are `Tree` nodes unless an existing `Tree` node is supplied.
 
 #### History
 | version | change |
 | --- | --- |
-| 0.1.1 | Added documentation. |
+| 0.1.1 | Reimplemented as a thin `Tree` subclass; `Root` was removed from `cno-tree`. |
 */
-function TreeRoot( input_options ){
+function TreeRoot( input_options = null ){
 	if( !new.target ){
 		return new TreeRoot( input_options );
 	}
+	var options = input_options ?? {};
+	Tree.initialise( this, {
+		childrenArray: options.childrenArray ?? options.children ?? []
+	} );
 	Object.defineProperties( this, {
 		name: {
-			value: input_options?.name ?? '[root]',
-			enumerable: true,
-			writable: true
-		},
-		children: {
-			value: input_options?.children ?? [],
+			value: options.name ?? '[root]',
 			enumerable: true,
 			writable: true
 		}
 	} );
 	return this;
 }
+
+TreeRoot.prototype = Object.create( Tree.prototype );
+Object.defineProperty( TreeRoot.prototype, 'constructor', {
+	value: TreeRoot,
+	writable: true,
+	configurable: true
+} );
+TreeRoot.prototype.createChildNode = function( child_options = null ){
+	// A root is a container, not another root; its implicit children are generic tree nodes.
+	return new Tree( { ...( child_options ?? {} ), parentObject: this } );
+};
 /**
 ### getPathFromRoot
 > Creates and returns a path string, relative to the the filesystem's root, from provided path fragments.
@@ -1570,19 +1446,16 @@ function addUnixType( stat_object ){
 function getFormattedStat( input_options = {} ){
 	const FUNCTION_NAME = 'getFormattedStat';
 	const DEFAULT_OPTIONS = {
-		noop: false, // Skip primary functionality.
-		noDefaults: false, // Don't apply static default options.
-		noDynamic: false, // Don't apply dynamic default options.
 		statObject: {}, // The stat object to reformat,
 		propertyNames: { dev: 'deviceID', ino: 'inode', mode: true, nlink: 'numberOfLinks', uid: 'userID', gid: 'groupID', rdev: 'representsDevice', size: 'fileSize', blksize: 'blockSize', blocks: true, atime: 'accessTime', ctime: 'changeTime', mtime: 'modificationTime', birthtime: 'birthTime' }, // Options for customising the format. See below.
 		unixType: true
 	};//Variables
 	var _return = null;
 	var return_error = null;
-	var arguments_array = Array.from(arguments);
+	//var arguments_array = Array.from(arguments);
 	var options = {};
 	var output_stat = {};
-	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${arguments_array}`});
+	//this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${arguments_array}`});
 	//Parametre checks
 	if( typeof(input_options) !== 'object' ){
 		return_error = new TypeError('Param "input_options" is not of type object.');
@@ -1598,17 +1471,7 @@ function getFormattedStat( input_options = {} ){
 		var unix_type_condition = ( options.unixType === true );
 		if( property_names_condition || unix_type_condition ){
 			if( property_names_condition ){
-				for( const key of Object.keys( options.statObject ) ){
-					if( options.propertyNames[key] === false ){
-						continue;
-					} else{
-						if( typeof( options.propertyNames[key] ) === 'string' ){
-							output_stat[options.propertyNames[key]] = options.statObject[key];
-						} else{
-							output_stat[key] = options.statObject[key];
-						}
-					}
-				}
+				output_stat = formatObject( options.statObject, options.propertyNames );
 			} else{
 				output_stat = options.statObject;
 			}
@@ -1939,7 +1802,7 @@ function dirstat( input_options = null ){
 } // dirstat
 
 /**
-### AmEntryModule
+### amEntryModule
 > Returns a promise which resolves to `true` if the current module, as in `import.meta.url`, is being executed directly from the commandline. Handles symlinks and [npx invoctions](https://stackoverflow.com/a/71925565) as well.
 
 #### Parametres
@@ -1963,8 +1826,8 @@ function dirstat( input_options = null ){
 | 0.1.1 | No longer throws when `process.argv[1]` is undefined. |
 | 0.1.1 | WIP |
 */
-function AmEntryModule(){
-	const FUNCTION_NAME = 'AmEntryModule';
+function amEntryModule(){
+	const FUNCTION_NAME = 'amEntryModule';
 	const argv1_path = process.argv[1];
 	var return_error = null;
 	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `received: ${argv1_path}`});
@@ -2070,6 +1933,10 @@ Object.defineProperties( NAMESPACE, {
 		value: serialiseThis,
 		enumerable: true
 	},
+	Tree: {
+		value: Tree,
+		enumerable: true
+	},
 	TreeItem: {
 		value: TreeItem,
 		enumerable: true
@@ -2118,16 +1985,16 @@ Object.defineProperties( NAMESPACE, {
 		value: dirstat,
 		enumerable: true
 	},
-	AmEntryModule: {
-		value: AmEntryModule,
+	amEntryModule: {
+		value: amEntryModule,
 		enumerable: true
 	}
 } );
 
-export { NAMESPACE as default, getHJSONFromPath, getHJSONFromObject, writeHJSONToPath, getDirentArrayFromDirectoryPath, getUnixTypeFromStatObject, getUnixTypeFromDirentObject, getPathFromDirentObject, isExcludedFromPath, addSizes, createChildThis, statThis, hashThis, processAsyncThis, aggregateThis, serialiseThis, TreeItem, TreeRoot, getNameFromPath, getDirectoryFromPath, getPathFromRoot, getPathFromCWD, getPathFromHome, addUnixType, getFormattedStat, statPath, statOptions, dirstat, AmEntryModule };
+export { NAMESPACE as default, getHJSONFromPath, getHJSONFromObject, writeHJSONToPath, getDirentArrayFromDirectoryPath, getUnixTypeFromStatObject, getUnixTypeFromDirentObject, getPathFromDirentObject, isExcludedFromPath, addSizes, createChildThis, statThis, hashThis, processAsyncThis, aggregateThis, serialiseThis, Tree, TreeItem, TreeRoot, getNameFromPath, getDirectoryFromPath, getPathFromRoot, getPathFromCWD, getPathFromHome, addUnixType, getFormattedStat, statPath, statOptions, dirstat, amEntryModule };
 
 // Main
-if( await AmEntryModule() === true ){
+if( await amEntryModule() === true ){
 
 }
 

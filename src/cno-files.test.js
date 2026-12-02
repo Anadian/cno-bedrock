@@ -555,6 +555,11 @@ TestNS.test( 'TreeRoot', async function( t ){
 	var root = defaultExport.TreeRoot();
 	AssertNS.deepStrictEqual( root.name, '[root]' );
 	AssertNS.deepStrictEqual( root.children, [] );
+	AssertNS.assertInstanceof( root, defaultExport.Tree );
+	AssertNS.deepStrictEqual( root.children, root.childrenArray );
+	var child_index = root.addChild( { size: 1 } );
+	AssertNS.assertInstanceof( root.getChild( child_index ), defaultExport.Tree );
+	AssertNS.deepStrictEqual( root.getChild( child_index ) instanceof defaultExport.TreeRoot, false );
 	var named = namespaceExport.TreeRoot( { name: 'custom' } );
 	AssertNS.deepStrictEqual( named.name, 'custom' );
 	AssertNS.assertInstanceof( new defaultExport.TreeRoot(), defaultExport.TreeRoot );
@@ -570,6 +575,15 @@ TestNS.test( 'TreeItem', async function( t ){
 	AssertNS.deepStrictEqual( item.absolutePath, PathNS.resolve( '/tmp/thing' ) );
 	AssertNS.deepStrictEqual( item.url.href, URLNS.pathToFileURL( PathNS.resolve( '/tmp/thing' ) ).href );
 	AssertNS.deepStrictEqual( item.children, [] );
+	AssertNS.assertInstanceof( item, defaultExport.Tree );
+	AssertNS.deepStrictEqual( defaultExport.Tree.isTree( item ), true );
+	AssertNS.deepStrictEqual( item.children, item.childrenArray );
+	AssertNS.deepStrictEqual( item.parentItem, item.parentObject );
+	AssertNS.deepStrictEqual( typeof( item.countChildren ), 'function' );
+	AssertNS.deepStrictEqual( typeof( item.getChild ), 'function' );
+	AssertNS.deepStrictEqual( typeof( item.removeChild ), 'function' );
+	AssertNS.deepStrictEqual( typeof( item.uid ), 'string' );
+	AssertNS.deepStrictEqual( typeof( item.created ), 'string' );
 	// A `path` alone derives the name from the path's basename.
 	AssertNS.deepStrictEqual( defaultExport.TreeItem( { path: '/tmp/thing.txt' } ).name, 'thing.txt' );
 	// No path at all means the item means the working directory.
@@ -900,19 +914,19 @@ TestNS.test( 'dirstat:invalid-options', async function( t ){
 	tm.addCondition( { name: 'invalid-statOptions', success: false, args: [ { statOptions: 'nope' } ], expected: { constructor: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
 	await tm.run();
 } );
-TestNS.test( 'AmEntryModule', async function( t ){
-	var result = await defaultExport.AmEntryModule();
+TestNS.test( 'amEntryModule', async function( t ){
+	var result = await defaultExport.amEntryModule();
 	// When the test runner is the entry module, `process.argv[1]` doesn't resolve to `cno-files.js`, so this should be `false`, but it must always resolve to a boolean.
 	AssertNS.deepStrictEqual( typeof( result ), 'boolean' );
-	AssertNS.deepStrictEqual( await namespaceExport.AmEntryModule(), result );
+	AssertNS.deepStrictEqual( await namespaceExport.amEntryModule(), result );
 	// `process.argv[1]` that isn't a string (e.g. `node -e`) resolves to `false`.
 	var saved_argv1 = process.argv[1];
 	try{
 		delete process.argv[1];
-		AssertNS.deepStrictEqual( await defaultExport.AmEntryModule(), false );
+		AssertNS.deepStrictEqual( await defaultExport.amEntryModule(), false );
 		// A `process.argv[1]` that can't be resolved rejects with a wrapped error.
 		process.argv[1] = PathNS.join( OSNS.tmpdir(), 'cno-files-test-no-such-entry-module.js' );
-		await AssertNS.rejects( defaultExport.AmEntryModule(), ( error ) => error.constructor === Error && error.cause != null );
+		await AssertNS.rejects( defaultExport.amEntryModule(), ( error ) => error.constructor === Error && error.cause != null );
 	} finally{
 		process.argv[1] = saved_argv1;
 	}

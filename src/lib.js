@@ -36,6 +36,8 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	import deriveOptions from './cno-options.js';
 	import Assert from './cno-assert.js';
 	import Math from './cno-math.js';
+	import Tree from './cno-tree.js';
+	import * as TreeNS from './cno-tree.js';
 	import Files from './cno-files.js';
 	import Bytes from './cno-bytes.js';
 	//## Standard
@@ -50,7 +52,7 @@ const FILENAME = 'lib.js';
 
 // Exports
 
-const NAMESPACE = { ...Time, ...Utility, ...NOOP, ...Assert, ...Math, ...Files, ...Bytes };
+const NAMESPACE = { ...Time, ...Utility, ...NOOP, ...Math, ...Assert, ...Files, ...Bytes };
 Object.defineProperties( NAMESPACE, {
 	time: {
 		value: Time,
@@ -70,6 +72,14 @@ Object.defineProperties( NAMESPACE, {
 	},
 	math: {
 		value: Math,
+		enumerable: true
+	},
+	Tree: {
+		value: Tree,
+		enumerable: true
+	},
+	tree: {
+		value: TreeNS,
 		enumerable: true
 	},
 	files: {
@@ -92,7 +102,8 @@ export * from './cno-utility.js';
 export * from './cno-noop.js';
 export * from './cno-options.js';
 export * from './cno-assert.js';
-export * from './cno-math.js';
+export * as math from './cno-math.js';
+export * from './cno-tree.js';
 export * from './cno-files.js';
 export * from './cno-bytes.js';
 

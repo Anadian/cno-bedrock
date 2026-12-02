@@ -245,6 +245,17 @@ TestNS.test('otherUtilityFunctions', async function( t ){
 TestNS.test( 'sort_functions', async function( t ){
 	const test_function = function( sort_functions_object ){
 		var return_error = null;
+		var expected_names = [
+			'HIGHEST_FIRST_FUNCTION',
+			'LARGEST_FIRST_FUNCTION',
+			'LOWEST_FIRST_FUNCTION',
+			'SMALLEST_FIRST_FUNCTION'
+		];
+		AssertNS.deepStrictEqual( Object.keys( sort_functions_object ).sort(), expected_names );
+		for( const name of expected_names ){
+			AssertNS.deepStrictEqual( Object.getOwnPropertyDescriptor( sort_functions_object, name ).enumerable, true );
+		}
+		AssertNS.deepStrictEqual( { ...sort_functions_object }.LOWEST_FIRST_FUNCTION, sort_functions_object.LOWEST_FIRST_FUNCTION );
 		var unsorted_array = [ 1, -2, 0, 2, -1 ];
 		unsorted_array.sort( sort_functions_object.LOWEST_FIRST_FUNCTION );
 		AssertNS.assertObjectsQuantitativelyEqual( unsorted_array, [ -2, -1, 0, 1, 2 ] );

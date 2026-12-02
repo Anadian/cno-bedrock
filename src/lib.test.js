@@ -30,8 +30,10 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 //# Dependencies
 	//## Internal
-	import Bedrock from './lib.js';
+	import Bedrock, * as BedrockNS from './lib.js';
+	import TreeDefault, { Tree as TreeNamed } from './cno-tree.js';
 	//## Standard
+	import * as NodeAssert from 'node:assert/strict';
 	import { AssertionError } from 'node:assert/strict';
 	//## External
 //# Constants
@@ -45,6 +47,15 @@ function main_test(){
 	var benchmark = Bedrock.time.Benchmark( { clock: Bedrock.time.Clock() } );
 	Bedrock.utility.annotateThis.call( benchmark );
 	benchmark.begin();
+	Bedrock.assert.deepStrictEqual( BedrockNS.Tree, TreeDefault );
+	Bedrock.assert.deepStrictEqual( BedrockNS.Tree, TreeNamed );
+	Bedrock.assert.deepStrictEqual( Bedrock.Tree, TreeDefault );
+	Bedrock.assert.deepStrictEqual( Bedrock.tree.Tree, TreeDefault );
+	Bedrock.assert.deepStrictEqual( 'deriveOptions' in BedrockNS, true );
+	Bedrock.assert.deepStrictEqual( BedrockNS.deepEqual, NodeAssert.deepEqual );
+	Bedrock.assert.deepStrictEqual( 'deepEqual' in BedrockNS.math, true );
+	Bedrock.assert.deepStrictEqual( 'TreeRoot' in BedrockNS, true );
+	Bedrock.assert.deepStrictEqual( Object.keys( Bedrock.SORT_FUNCTIONS ).length, 4 );
 	Bedrock.assert.deepStrictEqual( Bedrock.noop.returnNull(), null );
 	Bedrock.assert.deepStrictEqual( Bedrock.noop.returnTrue(), true );
 	Bedrock.assert.deepStrictEqual( Bedrock.noop.returnFalse(), false );
