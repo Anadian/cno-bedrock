@@ -1424,7 +1424,7 @@ function addUnixType( stat_object ){
 | name | type | default | description |
 | --- | --- | --- | --- |
 | statObject | object | {} | The stat object to reformat. |
-| propertyNames | object | { dev: 'deviceID', ino: 'inode', mode: true, nlink: 'numberOfLinks', uid: 'userID', gid: 'groupID', rdev: 'representsDevice', size: 'fileSize', blksize: 'blockSize', blocks: true, atime: 'accessTime', ctime: 'changeTime', mtime: 'modificationTime', birthtime: 'birthTime' } | Maps source property names to destination property names; `false` omits the property, `true` or an unrecognised value keeps the original name. |
+| propertyNames | object | { dev: 'deviceID', ino: 'inode', mode: true, nlink: 'numberOfLinks', uid: 'userID', gid: 'groupID', rdev: 'representsDevice', size: 'fileSize', blksize: 'blockSize', blocks: true, unixType: true, atime: 'accessTime', ctime: 'changeTime', mtime: 'modificationTime', birthtime: 'birthTime' } | Maps source property names to destination property names; `false` omits the property, `true` or an unrecognised value keeps the original name. Properties not listed are omitted. |
 | unixType | boolean | `true` | Adds an additional `unixType` property to the stat object based on the stat objects `mode` bitflag. |
 
 #### Returns
@@ -1440,6 +1440,7 @@ function addUnixType( stat_object ){
 #### History
 | version | change |
 | --- | --- |
+| 0.1.2 | The default property names now preserve an existing `unixType`. |
 | 0.1.1 | Fixed the undefined `arguments_array` logging bug. |
 | 0.0.1 | WIP |
 */
@@ -1447,7 +1448,7 @@ function getFormattedStat( input_options = {} ){
 	const FUNCTION_NAME = 'getFormattedStat';
 	const DEFAULT_OPTIONS = {
 		statObject: {}, // The stat object to reformat,
-		propertyNames: { dev: 'deviceID', ino: 'inode', mode: true, nlink: 'numberOfLinks', uid: 'userID', gid: 'groupID', rdev: 'representsDevice', size: 'fileSize', blksize: 'blockSize', blocks: true, atime: 'accessTime', ctime: 'changeTime', mtime: 'modificationTime', birthtime: 'birthTime' }, // Options for customising the format. See below.
+		propertyNames: { dev: 'deviceID', ino: 'inode', mode: true, nlink: 'numberOfLinks', uid: 'userID', gid: 'groupID', rdev: 'representsDevice', size: 'fileSize', blksize: 'blockSize', blocks: true, unixType: true, atime: 'accessTime', ctime: 'changeTime', mtime: 'modificationTime', birthtime: 'birthTime' }, // Options for customising the format. See below.
 		unixType: true
 	};//Variables
 	var _return = null;

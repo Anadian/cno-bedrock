@@ -425,7 +425,7 @@ TestNS.test( 'addUnixType', async function( t ){
 	await tm.run();
 } );
 TestNS.test( 'getFormattedStat', async function( t ){
-	var fake_stat = { dev: 1, ino: 2, mode: FSNS.constants.S_IFREG, nlink: 3, uid: 4, gid: 5, rdev: 6, size: 7, blksize: 8, blocks: 9, atimeMs: 10, ctimeMs: 11, mtimeMs: 12, birthtimeMs: 13 };
+	var fake_stat = { dev: 1, ino: 2, mode: FSNS.constants.S_IFREG, nlink: 3, uid: 4, gid: 5, rdev: 6, size: 7, blksize: 8, blocks: 9, atime: new Date( 10 ), ctime: new Date( 11 ), mtime: new Date( 12 ), birthtime: new Date( 13 ) };
 	var tm = new TestNS.TestMatrix( { testContext: t } );
 	tm.addFunction( { name: 'defaultExport', func: defaultExport.getFormattedStat } );
 	tm.addFunction( { name: 'namespaceExport', func: namespaceExport.getFormattedStat } );
@@ -434,19 +434,25 @@ TestNS.test( 'getFormattedStat', async function( t ){
 		name: 'default',
 		success: true,
 		args: [ { statObject: fake_stat } ],
-		expected: { deviceID: 1, inode: 2, mode: FSNS.constants.S_IFREG, numberOfLinks: 3, userID: 4, groupID: 5, representsDevice: 6, fileSize: 7, blockSize: 8, blocks: 9, atimeMs: 10, ctimeMs: 11, mtimeMs: 12, birthtimeMs: 13, unixType: 'file' }
+		expected: { deviceID: 1, inode: 2, mode: FSNS.constants.S_IFREG, numberOfLinks: 3, userID: 4, groupID: 5, representsDevice: 6, fileSize: 7, blockSize: 8, blocks: 9, accessTime: fake_stat.atime, changeTime: fake_stat.ctime, modificationTime: fake_stat.mtime, birthTime: fake_stat.birthtime, unixType: 'file' }
 	} );
 	tm.addCondition( {
 		name: 'custom-property-names',
 		success: true,
-		args: [ { statObject: fake_stat, propertyNames: { dev: 'device', ino: false } } ],
-		expected: { device: 1, mode: FSNS.constants.S_IFREG, nlink: 3, uid: 4, gid: 5, rdev: 6, size: 7, blksize: 8, blocks: 9, atimeMs: 10, ctimeMs: 11, mtimeMs: 12, birthtimeMs: 13, unixType: 'file' }
+		args: [ { statObject: fake_stat, propertyNames: { dev: 'device', ino: false, mode: true } } ],
+		expected: { device: 1, mode: FSNS.constants.S_IFREG, unixType: 'file' }
 	} );
 	tm.addCondition( {
 		name: 'no-unix-type',
 		success: true,
 		args: [ { statObject: fake_stat, unixType: false } ],
 		expected: ( value ) => ( 'unixType' in value ) === false
+	} );
+	tm.addCondition( {
+		name: 'existing-unix-type',
+		success: true,
+		args: [ { statObject: { ...fake_stat, unixType: 'file' }, unixType: false } ],
+		expected: ( value ) => ( value.unixType === 'file' )
 	} );
 	tm.addCondition( {
 		name: 'no-property-names-no-unix-type',
