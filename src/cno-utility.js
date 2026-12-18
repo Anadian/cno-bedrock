@@ -32,7 +32,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 	//## Internal
 	import { getNowISO } from './cno-time.js';
 	import { assertExpectedError, assertStrictlyNotEqual, assertIsNullOrEmpty } from './cno-assert.js';
-	import { returnUndefined } from './cno-noop.js';
+	import { returnNull, returnUndefined } from './cno-noop.js';
 	import deriveOptions from './cno-options.js';
 	//## Standard
 	import { inspect } from 'node:util';
@@ -628,6 +628,77 @@ function errorExpected( expected_error = { instanceOf: TypeError, code: 'ERR_INV
 function removeFromArrayAt( array, index ){
 	return [ ...array.slice( 0, index ), ...array.slice( index + 1, array.length ) ];
 }
+
+export function compactSequenceThis( input_options ){
+	const FUNCTION_NAME = 'conciseStringThis';
+	const DEFAULT_OPTIONS = {
+		before = 8,
+		after = 8,
+		includeType = true,
+		includeLength = true,
+		typeLengthSeparator = '\u00D7',
+		pretextContentSeparator = '=',
+		beginContent = '[',
+		endContent = ']',
+		elementSeparator = ' ',
+		compactionSeparator = '...',
+		typeEncoder = null,
+		lengthEncoder = null,
+		elementEncoder = null,
+		subSelectFunction = returnNull
+	};
+	var _return = '';
+	var options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS, ( input_options ) => {
+		var _return = { ...input_options };
+		if( Buffer.isBuffer( this ) === true ){
+			_return.isDiscrete = true;
+			_return.subSelectFunction = this.subarray.bind( this );
+			_return.inputType = 'Buffer';
+		} else if( typeof( this ) === 'string' ){
+			_return.isDiscrete = false;
+			_return.subSelectFunction = this.substring.bind( this );
+			_return.inputType = 'String';
+		} else if( ArrayBuffer.isView( this ) === true ){
+			_return.isDiscrete = true;
+			_return.subSelectFunction = this.subarray.bind( this );
+			_return.inputType = 'ArrBuf';
+		} else if( Array.isArray( this ) === true ){
+			_return.isDiscrete = true;
+			_return.subSelectFunction = this.slice.bind( this );
+			_return.inputType = 'Array';
+		}
+		return _return;
+	} );
+	var length = 0;
+	if( options.validationFunction( options ) === true ){
+		length = this.length;
+		if( options.includeType && options.includeLength ){
+			_return += options.inputType;
+			_return += '\u00D7';
+			_return += length;
+			_return += '=';
+		} else if( options.includeType === true ){
+			_return += options.inputType;
+			_return += '=';
+		} else if( options.includeLength === true ){
+			_return += length;
+			_return += '=';
+		}
+		if( options.isDiscrete === true ){
+			_return += '[';
+		} else{
+			_return += '\'';
+		}
+		if( options.includeSpace ) _return += ' ';
+		if( length <= ( options.before + options.after ) ){ // Full
+
+		} else{ // Compact
+			pre = options.subSelectFunction( 0, options.before );
+			post = options.subSelectFunction( ( length - options.after ), length );
+
+
+		}
+
 
 const NAMESPACE = {};
 Object.defineProperties( NAMESPACE, {

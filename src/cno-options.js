@@ -95,6 +95,7 @@ function deriveOptions( input_options, default_options, dynamic_function = null,
 //	}
 	return _return;
 } // deriveOptions
+
 deriveOptions.assertOptions = function( options_object ){
 	var return_error = null;
 	var errors_array = [];
