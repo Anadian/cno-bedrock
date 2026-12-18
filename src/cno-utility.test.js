@@ -284,48 +284,60 @@ TestNS.test( 'sort_functions', async function( t ){
 } );
 TestNS.test( 'compactSequenceThis', async function( t ){
 	t.diagnostic( t.name );
-	AssertNS.deepStrictEqual( DefaultExport.compactSequenceThis, compactSequenceThis );
-	AssertNS.deepStrictEqual( NamespaceExport.compactSequenceThis, compactSequenceThis );
-	// Buffers and compact output.
-	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( [ 0, 1, 2 ] ) ), 'Buffer#3=[ 0 1 2 ]' );
+	var tm = new TestNS.TestMatrix( { testContext: t } );
+	var call_default_export = function( receiver, options ){
+		return DefaultExport.compactSequenceThis.call( receiver, options );
+	};
+	var call_namespace_export = function( receiver, options ){
+		return NamespaceExport.compactSequenceThis.call( receiver, options );
+	};
+	var call_named_export = function( receiver, options ){
+		return compactSequenceThis.call( receiver, options );
+	};
+	tm.addFunction( { name: 'defaultExport', func: call_default_export } );
+	tm.addFunction( { name: 'namespaceExport', func: call_namespace_export } );
+	tm.addFunction( { name: 'namedExport', func: call_named_export } );
 	var long_buffer = Buffer.from( Array.from( { length: 20 }, ( value, index ) => index ) );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( long_buffer ), 'Buffer#20=[ 0 1 2 3 4 5 6 7 ... 12 13 14 15 16 17 18 19 ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.alloc( 0 ) ), 'Buffer#0=[]' );
+	// Buffers and compact output.
+	tm.addCondition( { name: 'buffer-full', success: true, args: [ Buffer.from( [ 0, 1, 2 ] ) ], expected: 'Buffer#3=[ 0 1 2 ]' } );
+	tm.addCondition( { name: 'buffer-compact', success: true, args: [ long_buffer ], expected: 'Buffer#20=[ 0 1 2 3 4 5 6 7 ... 12 13 14 15 16 17 18 19 ]' } );
+	tm.addCondition( { name: 'buffer-empty', success: true, args: [ Buffer.alloc( 0 ) ], expected: 'Buffer#0=[]' } );
 	// Typed arrays and arrays.
-	AssertNS.deepStrictEqual( compactSequenceThis.call( new Uint8Array( [ 1, 2, 3 ] ) ), 'Uint8Array#3=[ 1 2 3 ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( new Uint16Array( [ 1, 2, 3 ] ) ), 'Uint16Array#3=[ 1 2 3 ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3, 4 ] ), 'Array#4=[ 1 2 3 4 ]' );
+	tm.addCondition( { name: 'typed-uint8', success: true, args: [ new Uint8Array( [ 1, 2, 3 ] ) ], expected: 'Uint8Array#3=[ 1 2 3 ]' } );
+	tm.addCondition( { name: 'typed-uint16', success: true, args: [ new Uint16Array( [ 1, 2, 3 ] ) ], expected: 'Uint16Array#3=[ 1 2 3 ]' } );
+	tm.addCondition( { name: 'array', success: true, args: [ [ 1, 2, 3, 4 ] ], expected: 'Array#4=[ 1 2 3 4 ]' } );
 	// Strings are measured and selected by Unicode code point.
-	AssertNS.deepStrictEqual( compactSequenceThis.call( 'Hello' ), 'String#5=\'Hello\'' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( 'Hello, world!', { before: 2, after: 2 } ), 'String#13=\'He...d!\'' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( 'a\u{1F600}b', { elementEncoding: 'decimal', elementSeparator: ' ' } ), 'String#3=\'97 128512 98\'' );
+	tm.addCondition( { name: 'string-default', success: true, args: [ 'Hello' ], expected: 'String#5=\'Hello\'' } );
+	tm.addCondition( { name: 'string-compact', success: true, args: [ 'Hello, world!', { before: 2, after: 2 } ], expected: 'String#13=\'He...d!\'' } );
+	tm.addCondition( { name: 'string-codepoints-decimal', success: true, args: [ 'a' + String.fromCodePoint( 0x1F600 ) + 'b', { elementEncoding: 'decimal', elementSeparator: ' ' } ], expected: 'String#3=\'97 128512 98\'' } );
 	// Element encodings.
-	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( [ 0, 15, 16, 255 ] ), { elementEncoding: 'hexadecimal' } ), 'Buffer#4=[ 0x0 0xf 0x10 0xff ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( [ 255 ] ), { elementEncoding: 'hex' } ), 'Buffer#1=[ 0xff ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( 'Hello' ), { elementEncoding: 'utf8' } ), 'Buffer#5=[ H e l l o ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( 'Hello' ), { elementEncoding: 'utf-8' } ), 'Buffer#5=[ H e l l o ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( 'AB', { elementEncoding: 'decimal' } ), 'String#2=\'65 66\'' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( [ 1, 2 ] ), { elementEncoder: ( value ) => `<${value}>` } ), 'Buffer#2=[ <1> <2> ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( new BigInt64Array( [ -1n, 10n ] ), { elementEncoding: 'hexadecimal' } ), 'BigInt64Array#2=[ -0x1 0xa ]' );
+	tm.addCondition( { name: 'buffer-hexadecimal', success: true, args: [ Buffer.from( [ 0, 15, 16, 255 ] ), { elementEncoding: 'hexadecimal' } ], expected: 'Buffer#4=[ 0x0 0xf 0x10 0xff ]' } );
+	tm.addCondition( { name: 'buffer-hex-alias', success: true, args: [ Buffer.from( [ 255 ] ), { elementEncoding: 'hex' } ], expected: 'Buffer#1=[ 0xff ]' } );
+	tm.addCondition( { name: 'buffer-utf8', success: true, args: [ Buffer.from( 'Hello' ), { elementEncoding: 'utf8' } ], expected: 'Buffer#5=[ H e l l o ]' } );
+	tm.addCondition( { name: 'buffer-utf-8-alias', success: true, args: [ Buffer.from( 'Hello' ), { elementEncoding: 'utf-8' } ], expected: 'Buffer#5=[ H e l l o ]' } );
+	tm.addCondition( { name: 'string-decimal', success: true, args: [ 'AB', { elementEncoding: 'decimal' } ], expected: 'String#2=\'65 66\'' } );
+	tm.addCondition( { name: 'custom-element-encoder', success: true, args: [ Buffer.from( [ 1, 2 ] ), { elementEncoder: ( value ) => `<${value}>` } ], expected: 'Buffer#2=[ <1> <2> ]' } );
+	tm.addCondition( { name: 'bigint64-hexadecimal', success: true, args: [ new BigInt64Array( [ -1n, 10n ] ), { elementEncoding: 'hexadecimal' } ], expected: 'BigInt64Array#2=[ -0x1 0xa ]' } );
 	// Pretext options and custom encoders.
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { includeType: false } ), '3=[ 1 2 3 ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { includeLength: false } ), 'Array=[ 1 2 3 ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { includeType: false, includeLength: false } ), '[ 1 2 3 ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { typeEncoder: ( type ) => type.toLowerCase(), lengthEncoder: ( value ) => `n=${value}` } ), 'array#n=3=[ 1 2 3 ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { typeLengthSeparator: ':', pretextContentSeparator: '~', beginContent: '{', endContent: '}', elementSeparator: ',', includeSpace: false } ), 'Array:3~{1,2,3}' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { before: 0, after: 0 } ), 'Array#3=[ ... ]' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { noop: true } ), '' );
-	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { validationFunction: () => false } ), '' );
+	tm.addCondition( { name: 'include-type-false', success: true, args: [ [ 1, 2, 3 ], { includeType: false } ], expected: '3=[ 1 2 3 ]' } );
+	tm.addCondition( { name: 'include-length-false', success: true, args: [ [ 1, 2, 3 ], { includeLength: false } ], expected: 'Array=[ 1 2 3 ]' } );
+	tm.addCondition( { name: 'no-pretext', success: true, args: [ [ 1, 2, 3 ], { includeType: false, includeLength: false } ], expected: '[ 1 2 3 ]' } );
+	tm.addCondition( { name: 'custom-type-length-encoders', success: true, args: [ [ 1, 2, 3 ], { typeEncoder: ( type ) => type.toLowerCase(), lengthEncoder: ( value ) => `n=${value}` } ], expected: 'array#n=3=[ 1 2 3 ]' } );
+	tm.addCondition( { name: 'custom-separators', success: true, args: [ [ 1, 2, 3 ], { typeLengthSeparator: ':', pretextContentSeparator: '~', beginContent: '{', endContent: '}', elementSeparator: ',', includeSpace: false } ], expected: 'Array:3~{1,2,3}' } );
+	tm.addCondition( { name: 'before-after-zero', success: true, args: [ [ 1, 2, 3 ], { before: 0, after: 0 } ], expected: 'Array#3=[ ... ]' } );
+	tm.addCondition( { name: 'noop', success: true, args: [ [ 1, 2, 3 ], { noop: true } ], expected: '' } );
+	tm.addCondition( { name: 'validation-function-false', success: true, args: [ [ 1, 2, 3 ], { validationFunction: () => false } ], expected: '' } );
 	// Invalid receivers and options throw.
-	AssertNS.throws( () => compactSequenceThis.call( {} ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
-	AssertNS.throws( () => compactSequenceThis.call( 1 ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
-	AssertNS.throws( () => compactSequenceThis.call( new DataView( new ArrayBuffer( 2 ) ) ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
-	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], false ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
-	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { before: -1 } ), ( error ) => error.code === 'ERR_INVALID_ARG_VALUE' );
-	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { after: 1.5 } ), ( error ) => error.code === 'ERR_INVALID_ARG_VALUE' );
-	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { includeType: 'yes' } ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
-	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { elementEncoding: 'base64' } ), ( error ) => error.code === 'ERR_INVALID_ARG_VALUE' );
-	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { elementEncoder: 'nope' } ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
+	tm.addCondition( { name: 'invalid-receiver-object', success: false, args: [ {} ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
+	tm.addCondition( { name: 'invalid-receiver-number', success: false, args: [ 1 ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
+	tm.addCondition( { name: 'invalid-receiver-dataview', success: false, args: [ new DataView( new ArrayBuffer( 2 ) ) ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
+	tm.addCondition( { name: 'invalid-options', success: false, args: [ [ 1 ], false ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
+	tm.addCondition( { name: 'invalid-before', success: false, args: [ [ 1 ], { before: -1 } ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_VALUE' } } );
+	tm.addCondition( { name: 'invalid-after', success: false, args: [ [ 1 ], { after: 1.5 } ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_VALUE' } } );
+	tm.addCondition( { name: 'invalid-include-type', success: false, args: [ [ 1 ], { includeType: 'yes' } ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
+	tm.addCondition( { name: 'invalid-element-encoding', success: false, args: [ [ 1 ], { elementEncoding: 'base64' } ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_VALUE' } } );
+	tm.addCondition( { name: 'invalid-element-encoder', success: false, args: [ [ 1 ], { elementEncoder: 'nope' } ], expected: { instanceOf: TypeError, code: 'ERR_INVALID_ARG_TYPE' } } );
+	await tm.run();
 } );
 
 // cno-utiliy.test.js EOF
