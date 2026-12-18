@@ -629,76 +629,334 @@ function removeFromArrayAt( array, index ){
 	return [ ...array.slice( 0, index ), ...array.slice( index + 1, array.length ) ];
 }
 
-export function compactSequenceThis( input_options ){
-	const FUNCTION_NAME = 'conciseStringThis';
+/**
+### compactSequenceThis
+> Returns a concise string representation of `this` when it is a `Buffer`, a typed array, an `Array`, or a string. The representation has the form `Type#Length=[ elements ]` for discrete sequences and `Type#Length='elements'` for strings, showing the first `before` and last `after` elements with a compaction marker between them when elements are omitted.
+
+#### Parametres
+| name | type | description |
+| --- | --- | --- |
+| input_options | object | Run-time options. \[default: {}\] |
+
+##### `options` Properties
+| name | type | default | description |
+| --- | --- | --- | --- |
+| noop | boolean | false | Skip primary functionality. |
+| noDefaults | boolean | false | Don't apply static default options. |
+| noDynamic | boolean | false | Don't apply dynamic default options. |
+| before | number | 8 | The number of elements to include from the start of the sequence. |
+| after | number | 8 | The number of elements to include from the end of the sequence. |
+| includeType | boolean | true | Whether to include the receiver type in the pretext. |
+| includeLength | boolean | true | Whether to include the sequence length in the pretext. |
+| typeLengthSeparator | string | '#' | The separator between the type and length in the pretext. |
+| pretextContentSeparator | string | '=' | The separator between the pretext and the content. |
+| beginContent | string\|null | null | The opening delimiter; dynamically defaults to `'['` for discrete sequences and `'\''` for strings. |
+| endContent | string\|null | null | The closing delimiter; dynamically defaults to `']'` for discrete sequences and `'\''` for strings. |
+| elementSeparator | string\|null | null | The separator between elements; dynamically defaults to `' '` for discrete sequences, `''` for UTF-8 strings, and `' '` for strings in other encodings. |
+| compactionSeparator | string | '...' | The marker inserted where elements are omitted. |
+| includeSpace | boolean\|null | null | Whether to pad the content with a space just inside the delimiters; dynamically defaults to `true` for discrete sequences and `false` for strings. |
+| elementEncoding | string\|null | null | How to encode each element: `'decimal'`, `'utf8'` (or `'utf-8'`), or `'hexadecimal'` (or `'hex'`); dynamically defaults to `'decimal'` for discrete sequences and `'utf8'` for strings. |
+| typeEncoder | function\|null | null | A function that receives the receiver type and returns the text to use in its place. |
+| lengthEncoder | function\|null | null | A function that receives the sequence length and returns the text to use in its place. |
+| elementEncoder | function\|null | null | A function that receives an element and returns the text to use in its place; overrides `elementEncoding`. |
+
+> String receivers are treated as sequences of Unicode code points, so `length`, `before`, and `after` count code points rather than UTF-16 code units. Numeric `utf8` encoding renders each element as the Unicode character with the same code point; for byte sequences this is useful for ASCII and Latin-1 data, but it is not a multi-byte UTF-8 decoder. Hexadecimal numbers are prefixed with `0x`.
+
+#### Returns
+| type | description |
+| --- | --- |
+| string | The concise representation, for example `Buffer#20=[ 0 1 2 3 4 5 6 7 ... 12 13 14 15 16 17 18 19 ]`. |
+
+#### Throws
+| code | type | condition |
+| --- | --- | --- |
+| 'ERR_INVALID_ARG_TYPE' | TypeError | Thrown if the receiver is not a `Buffer`, typed array, `Array`, or string, or if an option has the wrong type. |
+| 'ERR_INVALID_ARG_VALUE' | TypeError | Thrown if `before` or `after` is not a non-negative integer, or if `elementEncoding` is unsupported. |
+
+#### History
+| version | change |
+| --- | --- |
+| 0.1.2 | Implemented. |
+| 0.1.1 | WIP |
+*/
+function compactSequenceThis( input_options = {} ){
+	const FUNCTION_NAME = 'compactSequenceThis';
 	const DEFAULT_OPTIONS = {
-		before = 8,
-		after = 8,
-		includeType = true,
-		includeLength = true,
-		typeLengthSeparator = '\u00D7',
-		pretextContentSeparator = '=',
-		beginContent = '[',
-		endContent = ']',
-		elementSeparator = ' ',
-		compactionSeparator = '...',
-		typeEncoder = null,
-		lengthEncoder = null,
-		elementEncoder = null,
-		subSelectFunction = returnNull
+		before: 8,
+		after: 8,
+		includeType: true,
+		includeLength: true,
+		typeLengthSeparator: '#',
+		pretextContentSeparator: '=',
+		beginContent: null,
+		endContent: null,
+		elementSeparator: null,
+		compactionSeparator: '...',
+		includeSpace: null,
+		elementEncoding: null,
+		typeEncoder: null,
+		lengthEncoder: null,
+		elementEncoder: null,
+		subSelectFunction: null,
+		isDiscrete: null,
+		inputType: null
 	};
 	var _return = '';
-	var options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS, ( input_options ) => {
+	var return_error = null;
+	var options = {};
+	var length = 0;
+	var is_discrete = false;
+	var input_type = '';
+	var sub_select_function = null;
+	var code_points_array = null;
+	var type_text = '';
+	var length_text = '';
+	var inner_content = '';
+	var content_parts_array = [];
+	var pre_elements_array = [];
+	var post_elements_array = [];
+	var encode_element = null;
+	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: 'received.'});
+	// Parametre checks
+	if( input_options !== null && typeof( input_options ) !== 'object' ){
+		return_error = new TypeError('Param "input_options" is not of type object.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	// Receiver detection
+	if( Buffer.isBuffer( this ) === true ){
+		is_discrete = true;
+		input_type = 'Buffer';
+		length = this.length;
+		sub_select_function = this.subarray.bind( this );
+	} else if( typeof( this ) === 'string' ){
+		is_discrete = false;
+		input_type = 'String';
+		code_points_array = Array.from( this, ( character ) => character.codePointAt( 0 ) );
+		length = code_points_array.length;
+		sub_select_function = ( start, end ) => code_points_array.slice( start, end );
+	} else if( ArrayBuffer.isView( this ) === true && typeof( this.subarray ) === 'function' ){
+		is_discrete = true;
+		input_type = this.constructor?.name ?? 'TypedArray';
+		length = this.length;
+		sub_select_function = this.subarray.bind( this );
+	} else if( Array.isArray( this ) === true ){
+		is_discrete = true;
+		input_type = 'Array';
+		length = this.length;
+		sub_select_function = this.slice.bind( this );
+	} else{
+		return_error = new TypeError('The receiver is not a Buffer, typed array, Array, or string.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	// Options
+	options = deriveOptions.call( this, input_options, DEFAULT_OPTIONS, ( input_options ) => {
 		var _return = { ...input_options };
-		if( Buffer.isBuffer( this ) === true ){
-			_return.isDiscrete = true;
-			_return.subSelectFunction = this.subarray.bind( this );
-			_return.inputType = 'Buffer';
-		} else if( typeof( this ) === 'string' ){
-			_return.isDiscrete = false;
-			_return.subSelectFunction = this.substring.bind( this );
-			_return.inputType = 'String';
-		} else if( ArrayBuffer.isView( this ) === true ){
-			_return.isDiscrete = true;
-			_return.subSelectFunction = this.subarray.bind( this );
-			_return.inputType = 'ArrBuf';
-		} else if( Array.isArray( this ) === true ){
-			_return.isDiscrete = true;
-			_return.subSelectFunction = this.slice.bind( this );
-			_return.inputType = 'Array';
-		}
+		_return.isDiscrete = is_discrete;
+		_return.inputType = input_type;
+		_return.subSelectFunction = sub_select_function;
 		return _return;
 	} );
-	var length = 0;
-	if( options.validationFunction( options ) === true ){
-		length = this.length;
-		if( options.includeType && options.includeLength ){
-			_return += options.inputType;
-			_return += '\u00D7';
-			_return += length;
-			_return += '=';
-		} else if( options.includeType === true ){
-			_return += options.inputType;
-			_return += '=';
-		} else if( options.includeLength === true ){
-			_return += length;
-			_return += '=';
-		}
-		if( options.isDiscrete === true ){
-			_return += '[';
+	// Internal options are always derived from the receiver.
+	options.isDiscrete = is_discrete;
+	options.inputType = input_type;
+	options.subSelectFunction = sub_select_function;
+	// Type-dependent defaults
+	if( options.beginContent === null || options.beginContent === undefined ){
+		options.beginContent = is_discrete === true ? '[' : '\'';
+	}
+	if( options.endContent === null || options.endContent === undefined ){
+		options.endContent = is_discrete === true ? ']' : '\'';
+	}
+	if( options.includeSpace === null || options.includeSpace === undefined ){
+		options.includeSpace = is_discrete;
+	}
+	if( options.elementEncoding === null || options.elementEncoding === undefined ){
+		options.elementEncoding = is_discrete === true ? 'decimal' : 'utf8';
+	}
+	// Option validation
+	if( typeof( options.before ) !== 'number' ){
+		return_error = new TypeError('Option "before" is not of type number.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( Number.isInteger( options.before ) !== true || options.before < 0 ){
+		return_error = new TypeError('Option "before" is not a non-negative integer.');
+		return_error.code = 'ERR_INVALID_ARG_VALUE';
+		throw return_error;
+	}
+	if( typeof( options.after ) !== 'number' ){
+		return_error = new TypeError('Option "after" is not of type number.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( Number.isInteger( options.after ) !== true || options.after < 0 ){
+		return_error = new TypeError('Option "after" is not a non-negative integer.');
+		return_error.code = 'ERR_INVALID_ARG_VALUE';
+		throw return_error;
+	}
+	if( typeof( options.includeType ) !== 'boolean' ){
+		return_error = new TypeError('Option "includeType" is not of type boolean.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.includeLength ) !== 'boolean' ){
+		return_error = new TypeError('Option "includeLength" is not of type boolean.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.includeSpace ) !== 'boolean' ){
+		return_error = new TypeError('Option "includeSpace" is not of type boolean.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.typeLengthSeparator ) !== 'string' ){
+		return_error = new TypeError('Option "typeLengthSeparator" is not of type string.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.pretextContentSeparator ) !== 'string' ){
+		return_error = new TypeError('Option "pretextContentSeparator" is not of type string.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.beginContent ) !== 'string' ){
+		return_error = new TypeError('Option "beginContent" is not of type string.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.endContent ) !== 'string' ){
+		return_error = new TypeError('Option "endContent" is not of type string.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.compactionSeparator ) !== 'string' ){
+		return_error = new TypeError('Option "compactionSeparator" is not of type string.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.elementEncoding ) !== 'string' ){
+		return_error = new TypeError('Option "elementEncoding" is not of type string.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	options.elementEncoding = options.elementEncoding.toLowerCase();
+	if( options.elementEncoding === 'utf-8' ){
+		options.elementEncoding = 'utf8';
+	}
+	if( options.elementEncoding === 'hex' ){
+		options.elementEncoding = 'hexadecimal';
+	}
+	if( options.elementEncoding !== 'decimal' && options.elementEncoding !== 'utf8' && options.elementEncoding !== 'hexadecimal' ){
+		return_error = new TypeError(`Unsupported element encoding: '${options.elementEncoding}'.`);
+		return_error.code = 'ERR_INVALID_ARG_VALUE';
+		throw return_error;
+	}
+	if( options.typeEncoder !== null && typeof( options.typeEncoder ) !== 'function' ){
+		return_error = new TypeError('Option "typeEncoder" is not of type function.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( options.lengthEncoder !== null && typeof( options.lengthEncoder ) !== 'function' ){
+		return_error = new TypeError('Option "lengthEncoder" is not of type function.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( options.elementEncoder !== null && typeof( options.elementEncoder ) !== 'function' ){
+		return_error = new TypeError('Option "elementEncoder" is not of type function.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( options.elementSeparator === null || options.elementSeparator === undefined ){
+		if( is_discrete === true || typeof( options.elementEncoder ) === 'function' || options.elementEncoding !== 'utf8' ){
+			options.elementSeparator = ' ';
 		} else{
-			_return += '\'';
+			options.elementSeparator = '';
 		}
-		if( options.includeSpace ) _return += ' ';
+	}
+	if( typeof( options.elementSeparator ) !== 'string' ){
+		return_error = new TypeError('Option "elementSeparator" is not of type string.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	if( typeof( options.validationFunction ) !== 'function' ){
+		return_error = new TypeError('Option "validationFunction" is not of type function.');
+		return_error.code = 'ERR_INVALID_ARG_TYPE';
+		throw return_error;
+	}
+	// Element encoding
+	encode_element = function( element ){
+		var _value = '';
+		if( typeof( options.elementEncoder ) === 'function' ){
+			_value = String( options.elementEncoder( element ) );
+		} else if( options.elementEncoding === 'decimal' ){
+			_value = String( element );
+		} else if( options.elementEncoding === 'utf8' ){
+			if( typeof( element ) === 'number' || typeof( element ) === 'bigint' ){
+				var code_point = Number( element );
+				if( Number.isInteger( code_point ) === true && code_point >= 0 && code_point <= 0x10FFFF ){
+					_value = String.fromCodePoint( code_point );
+				} else{
+					_value = String( element );
+				}
+			} else{
+				_value = String( element );
+			}
+		} else if( options.elementEncoding === 'hexadecimal' ){
+			if( typeof( element ) === 'bigint' ){
+				_value = ( element < 0n ? '-' : '' ) + '0x' + ( element < 0n ? -element : element ).toString( 16 );
+			} else if( typeof( element ) === 'number' && Number.isFinite( element ) === true ){
+				_value = ( element < 0 ? '-' : '' ) + '0x' + Math.trunc( Math.abs( element ) ).toString( 16 );
+			} else{
+				_value = String( element );
+			}
+		}
+		return _value;
+	};
+	// Function
+	if( options.noop !== true && options.validationFunction( options ) === true ){
+		// Pretext
+		if( options.includeType === true ){
+			type_text = String( options.inputType );
+			if( typeof( options.typeEncoder ) === 'function' ){
+				type_text = String( options.typeEncoder( type_text ) );
+			}
+		}
+		if( options.includeLength === true ){
+			length_text = String( length );
+			if( typeof( options.lengthEncoder ) === 'function' ){
+				length_text = String( options.lengthEncoder( length ) );
+			}
+		}
+		if( options.includeType === true && options.includeLength === true ){
+			_return += type_text + options.typeLengthSeparator + length_text + options.pretextContentSeparator;
+		} else if( options.includeType === true ){
+			_return += type_text + options.pretextContentSeparator;
+		} else if( options.includeLength === true ){
+			_return += length_text + options.pretextContentSeparator;
+		}
+		// Content
 		if( length <= ( options.before + options.after ) ){ // Full
-
+			pre_elements_array = options.subSelectFunction( 0, length );
+			content_parts_array = Array.from( pre_elements_array, encode_element );
 		} else{ // Compact
-			pre = options.subSelectFunction( 0, options.before );
-			post = options.subSelectFunction( ( length - options.after ), length );
-
-
+			pre_elements_array = options.subSelectFunction( 0, options.before );
+			post_elements_array = options.subSelectFunction( ( length - options.after ), length );
+			content_parts_array = Array.from( pre_elements_array, encode_element );
+			content_parts_array.push( options.compactionSeparator );
+			content_parts_array = content_parts_array.concat( Array.from( post_elements_array, encode_element ) );
 		}
-
+		inner_content = content_parts_array.join( options.elementSeparator );
+		if( options.includeSpace === true && inner_content.length > 0 ){
+			inner_content = ' ' + inner_content + ' ';
+		}
+		_return += options.beginContent + inner_content + options.endContent;
+	}
+	// Return
+	this?.logger?.log({file: FILENAME, function: FUNCTION_NAME, level: 'debug', message: `returned: ${_return}`});
+	return _return;
+} // compactSequenceThis
 
 const NAMESPACE = {};
 Object.defineProperties( NAMESPACE, {
@@ -762,9 +1020,13 @@ Object.defineProperties( NAMESPACE, {
 		value: removeFromArrayAt,
 		enumerable: true
 	},
+	compactSequenceThis: {
+		value: compactSequenceThis,
+		enumerable: true
+	},
 } );
 
-export { NAMESPACE as default, SORT_FUNCTIONS, annotateThis, inspThis, getAnnotatedObject, isStrictlyNotEqual, isNullOrEmpty, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, formatObject, errorExpected, removeFromArrayAt };
+export { NAMESPACE as default, SORT_FUNCTIONS, annotateThis, inspThis, getAnnotatedObject, isStrictlyNotEqual, isNullOrEmpty, isDefined, matchByKey, isStrictlyEqualByPropertiesAtPath, isStrictlyEqualByPropertiesAtPaths, copyProperty, multiMerge, formatObject, errorExpected, removeFromArrayAt, compactSequenceThis };
 
 // cno-utility.js EOF
 

@@ -35,7 +35,7 @@ Documentation License: [![Creative Commons License](https://i.creativecommons.or
 
 	import DefaultExport from './cno-utility.js';
 	import * as NamespaceExport from './cno-utility.js';
-	import { errorExpected, SORT_FUNCTIONS } from './cno-utility.js';
+	import { errorExpected, SORT_FUNCTIONS, compactSequenceThis } from './cno-utility.js';
 	//## Standard
 	//## External
 //# Constants
@@ -281,6 +281,51 @@ TestNS.test( 'sort_functions', async function( t ){
 		}*/
 	} );
 	await tm.run();
+} );
+TestNS.test( 'compactSequenceThis', async function( t ){
+	t.diagnostic( t.name );
+	AssertNS.deepStrictEqual( DefaultExport.compactSequenceThis, compactSequenceThis );
+	AssertNS.deepStrictEqual( NamespaceExport.compactSequenceThis, compactSequenceThis );
+	// Buffers and compact output.
+	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( [ 0, 1, 2 ] ) ), 'Buffer#3=[ 0 1 2 ]' );
+	var long_buffer = Buffer.from( Array.from( { length: 20 }, ( value, index ) => index ) );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( long_buffer ), 'Buffer#20=[ 0 1 2 3 4 5 6 7 ... 12 13 14 15 16 17 18 19 ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.alloc( 0 ) ), 'Buffer#0=[]' );
+	// Typed arrays and arrays.
+	AssertNS.deepStrictEqual( compactSequenceThis.call( new Uint8Array( [ 1, 2, 3 ] ) ), 'Uint8Array#3=[ 1 2 3 ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( new Uint16Array( [ 1, 2, 3 ] ) ), 'Uint16Array#3=[ 1 2 3 ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3, 4 ] ), 'Array#4=[ 1 2 3 4 ]' );
+	// Strings are measured and selected by Unicode code point.
+	AssertNS.deepStrictEqual( compactSequenceThis.call( 'Hello' ), 'String#5=\'Hello\'' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( 'Hello, world!', { before: 2, after: 2 } ), 'String#13=\'He...d!\'' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( 'a\u{1F600}b', { elementEncoding: 'decimal', elementSeparator: ' ' } ), 'String#3=\'97 128512 98\'' );
+	// Element encodings.
+	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( [ 0, 15, 16, 255 ] ), { elementEncoding: 'hexadecimal' } ), 'Buffer#4=[ 0x0 0xf 0x10 0xff ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( [ 255 ] ), { elementEncoding: 'hex' } ), 'Buffer#1=[ 0xff ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( 'Hello' ), { elementEncoding: 'utf8' } ), 'Buffer#5=[ H e l l o ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( 'Hello' ), { elementEncoding: 'utf-8' } ), 'Buffer#5=[ H e l l o ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( 'AB', { elementEncoding: 'decimal' } ), 'String#2=\'65 66\'' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( Buffer.from( [ 1, 2 ] ), { elementEncoder: ( value ) => `<${value}>` } ), 'Buffer#2=[ <1> <2> ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( new BigInt64Array( [ -1n, 10n ] ), { elementEncoding: 'hexadecimal' } ), 'BigInt64Array#2=[ -0x1 0xa ]' );
+	// Pretext options and custom encoders.
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { includeType: false } ), '3=[ 1 2 3 ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { includeLength: false } ), 'Array=[ 1 2 3 ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { includeType: false, includeLength: false } ), '[ 1 2 3 ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { typeEncoder: ( type ) => type.toLowerCase(), lengthEncoder: ( value ) => `n=${value}` } ), 'array#n=3=[ 1 2 3 ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { typeLengthSeparator: ':', pretextContentSeparator: '~', beginContent: '{', endContent: '}', elementSeparator: ',', includeSpace: false } ), 'Array:3~{1,2,3}' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { before: 0, after: 0 } ), 'Array#3=[ ... ]' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { noop: true } ), '' );
+	AssertNS.deepStrictEqual( compactSequenceThis.call( [ 1, 2, 3 ], { validationFunction: () => false } ), '' );
+	// Invalid receivers and options throw.
+	AssertNS.throws( () => compactSequenceThis.call( {} ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
+	AssertNS.throws( () => compactSequenceThis.call( 1 ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
+	AssertNS.throws( () => compactSequenceThis.call( new DataView( new ArrayBuffer( 2 ) ) ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
+	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], false ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
+	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { before: -1 } ), ( error ) => error.code === 'ERR_INVALID_ARG_VALUE' );
+	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { after: 1.5 } ), ( error ) => error.code === 'ERR_INVALID_ARG_VALUE' );
+	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { includeType: 'yes' } ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
+	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { elementEncoding: 'base64' } ), ( error ) => error.code === 'ERR_INVALID_ARG_VALUE' );
+	AssertNS.throws( () => compactSequenceThis.call( [ 1 ], { elementEncoder: 'nope' } ), ( error ) => error.code === 'ERR_INVALID_ARG_TYPE' );
 } );
 
 // cno-utiliy.test.js EOF
